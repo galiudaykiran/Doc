@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'biometric_service.dart';
 
 class FolderLockService {
   FolderLockService._();
@@ -78,16 +77,6 @@ class FolderLockService {
   }
 
   Future<bool> ensureUnlocked(BuildContext context, {required String reason}) async {
-    final bioEnabled = await BiometricService.instance.isBiometricEnabled() &&
-        await BiometricService.instance.isBiometricAvailable();
-    if (bioEnabled) {
-      final ok = await BiometricService.instance.authenticate();
-      if (ok) {
-        _isSessionValid = true;
-        return true;
-      }
-    }
-
     if (!context.mounted) return false;
     final controller = TextEditingController();
     final isDark = Theme.of(context).brightness == Brightness.dark;

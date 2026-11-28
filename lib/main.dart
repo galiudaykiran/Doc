@@ -96,7 +96,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached) {
       FolderLockService.instance.lockSession();
       AppLockService.instance.onAppPaused();
@@ -108,8 +107,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   Future<void> _checkAppLock() async {
     final appLock = AppLockService.instance;
+    final shouldLock = await appLock.shouldLockOnResume();
+    if (!shouldLock) return;
+
     final isEnabled = await appLock.isEnabled();
-    if (isEnabled && appLock.isLocked) {
+    if (isEnabled && appLock.isLocked && !appLock.isShowingLockDialog) {
       final ctx = _navigatorKey.currentContext;
       if (ctx != null) {
         AppLockService.showLockScreen(ctx);
