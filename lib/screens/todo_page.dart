@@ -268,85 +268,165 @@ class _TodoPageState extends State<TodoPage>
                   ],
                 ),
                 const SizedBox(height: 14),
-                // Due date selector card
-                InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: selectedDueDate ?? DateTime.now(),
-                      firstDate: DateTime.now(),
-                      lastDate: DateTime.now().add(const Duration(days: 365)),
-                    );
-                    if (picked != null) {
-                      setDialogState(() => selectedDueDate = picked);
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.tonal(context),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppTheme.surfaceBorder(context)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(7),
+                // Due Date & Time selector row
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () async {
+                          final now = DateTime.now();
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: selectedDueDate != null && !selectedDueDate!.isBefore(DateTime(now.year, now.month, now.day))
+                                ? selectedDueDate!
+                                : now,
+                            firstDate: DateTime(now.year, now.month, now.day),
+                            lastDate: now.add(const Duration(days: 365)),
+                          );
+                          if (picked != null) {
+                            setDialogState(() {
+                              final hour = selectedDueDate?.hour ?? 9;
+                              final minute = selectedDueDate?.minute ?? 0;
+                              selectedDueDate = DateTime(
+                                picked.year,
+                                picked.month,
+                                picked.day,
+                                hour,
+                                minute,
+                              );
+                            });
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                           decoration: BoxDecoration(
-                            color: (selectedDueDate != null ? AppTheme.primary(context) : AppTheme.textMuted(context)).withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(9),
+                            color: AppTheme.tonal(context),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppTheme.surfaceBorder(context)),
                           ),
-                          child: Icon(
-                            Icons.calendar_today_rounded,
-                            size: 16,
-                            color: selectedDueDate != null ? AppTheme.primary(context) : AppTheme.textMuted(context),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
+                          child: Row(
                             children: [
-                              Text(
-                                'Due Date',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppTheme.textMuted(context),
+                              Icon(
+                                Icons.calendar_today_rounded,
+                                size: 16,
+                                color: selectedDueDate != null ? AppTheme.primary(context) : AppTheme.textMuted(context),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Due Date',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppTheme.textMuted(context),
+                                      ),
+                                    ),
+                                    Text(
+                                      selectedDueDate == null
+                                          ? 'No date'
+                                          : DateFormat('MMM d, yyyy').format(selectedDueDate!),
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 12,
+                                        fontWeight: selectedDueDate != null ? FontWeight.w600 : FontWeight.w400,
+                                        color: selectedDueDate != null ? AppTheme.textPrimary(context) : AppTheme.textSecondary(context),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
                                 ),
                               ),
-                              Text(
-                                selectedDueDate == null
-                                    ? 'No date set (Optional)'
-                                    : DateFormat('EEE, MMM d, yyyy').format(selectedDueDate!),
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13,
-                                  fontWeight: selectedDueDate != null ? FontWeight.w600 : FontWeight.w400,
-                                  color: selectedDueDate != null ? AppTheme.textPrimary(context) : AppTheme.textSecondary(context),
+                              if (selectedDueDate != null)
+                                GestureDetector(
+                                  onTap: () => setDialogState(() => selectedDueDate = null),
+                                  child: Icon(Icons.close_rounded, size: 15, color: AppTheme.textMuted(context)),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () async {
+                          final initialTime = selectedDueDate != null
+                              ? TimeOfDay.fromDateTime(selectedDueDate!)
+                              : const TimeOfDay(hour: 9, minute: 0);
+                          final pickedTime = await showTimePicker(
+                            context: context,
+                            initialTime: initialTime,
+                          );
+                          if (pickedTime != null) {
+                            setDialogState(() {
+                              final baseDate = selectedDueDate ?? DateTime.now();
+                              selectedDueDate = DateTime(
+                                baseDate.year,
+                                baseDate.month,
+                                baseDate.day,
+                                pickedTime.hour,
+                                pickedTime.minute,
+                              );
+                            });
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                          decoration: BoxDecoration(
+                            color: AppTheme.tonal(context),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppTheme.surfaceBorder(context)),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.access_time_rounded,
+                                size: 16,
+                                color: selectedDueDate != null ? AppTheme.primary(context) : AppTheme.textMuted(context),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Time',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppTheme.textMuted(context),
+                                      ),
+                                    ),
+                                    Text(
+                                      selectedDueDate == null
+                                          ? 'Set time'
+                                          : DateFormat('h:mm a').format(selectedDueDate!),
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 12,
+                                        fontWeight: selectedDueDate != null ? FontWeight.w600 : FontWeight.w400,
+                                        color: selectedDueDate != null ? AppTheme.textPrimary(context) : AppTheme.textSecondary(context),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        if (selectedDueDate != null)
-                          GestureDetector(
-                            onTap: () => setDialogState(() => selectedDueDate = null),
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: AppTheme.surfaceBorder(context),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(Icons.close_rounded, size: 14, color: AppTheme.textSecondary(context)),
-                            ),
-                          )
-                        else
-                          Icon(Icons.chevron_right_rounded, size: 18, color: AppTheme.textMuted(context)),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
                 const SizedBox(height: 14),
                 // Category dropdown
@@ -466,7 +546,7 @@ class _TodoPageState extends State<TodoPage>
                   await NotificationService.instance.scheduleTodoReminder(todo);
                   await NotificationService.instance.showNotification(
                     title: 'Reminder Set',
-                    body: 'Reminder set for "${todo.title}" on ${DateFormat('MMM dd, yyyy').format(todo.dueDate!)}',
+                    body: 'Reminder set for "${todo.title}" on ${DateFormat('MMM dd, yyyy • h:mm a').format(todo.dueDate!)}',
                   );
                 } else {
                   await NotificationService.instance.cancelTodoReminder(
@@ -1316,7 +1396,9 @@ class _TodoCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          DateFormat('MMM dd').format(todo.dueDate!),
+                          (todo.dueDate!.hour == 0 && todo.dueDate!.minute == 0)
+                              ? DateFormat('MMM dd').format(todo.dueDate!)
+                              : DateFormat('MMM dd, h:mm a').format(todo.dueDate!),
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w500,
