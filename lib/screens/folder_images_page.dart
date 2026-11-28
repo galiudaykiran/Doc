@@ -104,6 +104,142 @@ class _FolderImagesPageState extends State<FolderImagesPage>
     }
   }
 
+  IconData _getFilterIcon(String category) {
+    switch (category) {
+      case 'Images':
+        return Icons.image_rounded;
+      case 'PDFs':
+        return Icons.picture_as_pdf_rounded;
+      case 'Documents':
+        return Icons.description_rounded;
+      case 'Favorites':
+        return Icons.star_rounded;
+      default:
+        return Icons.filter_list_rounded;
+    }
+  }
+
+  void _showFilterSheet() {
+    final options = [
+      {'label': 'All', 'icon': Icons.grid_view_rounded, 'color': AppTheme.primary(context)},
+      {'label': 'Images', 'icon': Icons.image_rounded, 'color': const Color(0xFF10B981)},
+      {'label': 'PDFs', 'icon': Icons.picture_as_pdf_rounded, 'color': const Color(0xFFEF4444)},
+      {'label': 'Documents', 'icon': Icons.description_rounded, 'color': const Color(0xFF3B82F6)},
+      {'label': 'Favorites', 'icon': Icons.star_rounded, 'color': const Color(0xFFF59E0B)},
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: EdgeInsets.fromLTRB(20, 14, 20, 24 + MediaQuery.of(ctx).padding.bottom),
+        decoration: BoxDecoration(
+          color: AppTheme.surface(ctx),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border.all(color: AppTheme.surfaceBorder(ctx)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceBorder(ctx),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Text(
+              'Filter Files',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textPrimary(ctx),
+              ),
+            ),
+            const SizedBox(height: 14),
+            ...options.map((opt) {
+              final label = opt['label'] as String;
+              final icon = opt['icon'] as IconData;
+              final color = opt['color'] as Color;
+              final count = _getCategoryCount(label);
+              final isSelected = _filterCategory == label;
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _filterCategory = label);
+                    Navigator.pop(ctx);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: isSelected ? AppTheme.primary(ctx).withOpacity(0.10) : AppTheme.tonal(ctx),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isSelected ? AppTheme.primary(ctx) : AppTheme.surfaceBorder(ctx),
+                        width: isSelected ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: color.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(icon, size: 18, color: color),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            label,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.textPrimary(ctx),
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppTheme.surface(ctx),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '$count',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textSecondary(ctx),
+                            ),
+                          ),
+                        ),
+                        if (isSelected) ...[
+                          const SizedBox(width: 8),
+                          Icon(Icons.check_circle_rounded, color: AppTheme.primary(ctx), size: 20),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildFolderFilterChip(String label, IconData icon) {
     final isSelected = _filterCategory == label;
     final count = _getCategoryCount(label);
@@ -2521,24 +2657,129 @@ class _FolderImagesPageState extends State<FolderImagesPage>
                               ),
                             ),
                             const SizedBox(height: 10),
-                            // Quick Filter Chips
-                            SizedBox(
-                              height: 34,
-                              child: ListView(
-                                scrollDirection: Axis.horizontal,
-                                physics: const BouncingScrollPhysics(),
-                                children: [
-                                  _buildFolderFilterChip('All', Icons.grid_view_rounded),
-                                  const SizedBox(width: 8),
-                                  _buildFolderFilterChip('Images', Icons.image_rounded),
-                                  const SizedBox(width: 8),
-                                  _buildFolderFilterChip('PDFs', Icons.picture_as_pdf_rounded),
-                                  const SizedBox(width: 8),
-                                  _buildFolderFilterChip('Documents', Icons.description_rounded),
-                                  const SizedBox(width: 8),
-                                  _buildFolderFilterChip('Favorites', Icons.star_rounded),
-                                ],
-                              ),
+                            // Single Enhanced Filter & Sort Bar
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: _showFilterSheet,
+                                    child: AnimatedContainer(
+                                      duration: const Duration(milliseconds: 180),
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: _filterCategory != 'All'
+                                            ? AppTheme.primary(context).withOpacity(0.12)
+                                            : AppTheme.tonal(context),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: _filterCategory != 'All'
+                                              ? AppTheme.primary(context)
+                                              : AppTheme.surfaceBorder(context),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            _getFilterIcon(_filterCategory),
+                                            size: 16,
+                                            color: _filterCategory != 'All'
+                                                ? AppTheme.primary(context)
+                                                : AppTheme.textSecondary(context),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              '$_filterCategory (${_getCategoryCount(_filterCategory)})',
+                                              style: GoogleFonts.plusJakartaSans(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                color: _filterCategory != 'All'
+                                                    ? AppTheme.primary(context)
+                                                    : AppTheme.textPrimary(context),
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          if (_filterCategory != 'All')
+                                            GestureDetector(
+                                              onTap: () {
+                                                HapticFeedback.selectionClick();
+                                                setState(() => _filterCategory = 'All');
+                                              },
+                                              child: Padding(
+                                                padding: const EdgeInsets.only(left: 4),
+                                                child: Icon(
+                                                  Icons.close_rounded,
+                                                  size: 16,
+                                                  color: AppTheme.primary(context),
+                                                ),
+                                              ),
+                                            )
+                                          else
+                                            Icon(
+                                              Icons.keyboard_arrow_down_rounded,
+                                              size: 18,
+                                              color: AppTheme.textSecondary(context),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                PopupMenuButton<FileSortOption>(
+                                  position: PopupMenuPosition.under,
+                                  color: AppTheme.surface(context),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    side: BorderSide(color: AppTheme.surfaceBorder(context)),
+                                  ),
+                                  onSelected: (option) {
+                                    HapticFeedback.selectionClick();
+                                    setState(() {
+                                      _currentSortOption = option;
+                                      _sortFiles();
+                                    });
+                                  },
+                                  itemBuilder: (context) => [
+                                    PopupMenuItem(value: FileSortOption.dateDescending, child: Row(children: [Icon(Icons.access_time_rounded, size: 18, color: AppTheme.primary(context)), const SizedBox(width: 10), const Text('Date (Newest)')])),
+                                    PopupMenuItem(value: FileSortOption.dateAscending, child: Row(children: [Icon(Icons.access_time_filled_rounded, size: 18, color: AppTheme.primary(context)), const SizedBox(width: 10), const Text('Date (Oldest)')])),
+                                    const PopupMenuDivider(),
+                                    PopupMenuItem(value: FileSortOption.sizeDescending, child: Row(children: [Icon(Icons.arrow_upward_rounded, size: 18, color: AppTheme.primary(context)), const SizedBox(width: 10), const Text('Size (Largest)')])),
+                                    PopupMenuItem(value: FileSortOption.sizeAscending, child: Row(children: [Icon(Icons.arrow_downward_rounded, size: 18, color: AppTheme.primary(context)), const SizedBox(width: 10), const Text('Size (Smallest)')])),
+                                    const PopupMenuDivider(),
+                                    PopupMenuItem(value: FileSortOption.nameAscending, child: Row(children: [Icon(Icons.sort_by_alpha_rounded, size: 18, color: AppTheme.primary(context)), const SizedBox(width: 10), const Text('Name (A → Z)')])),
+                                    PopupMenuItem(value: FileSortOption.nameDescending, child: Row(children: [Icon(Icons.sort_by_alpha_rounded, size: 18, color: AppTheme.primary(context)), const SizedBox(width: 10), const Text('Name (Z → A)')])),
+                                  ],
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.tonal(context),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: AppTheme.surfaceBorder(context)),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.swap_vert_rounded, size: 16, color: AppTheme.primary(context)),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          _getSortOptionName(),
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppTheme.textPrimary(context),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppTheme.textSecondary(context)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -3044,47 +3285,35 @@ class _FolderImagesPageState extends State<FolderImagesPage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                   Text(
-                     typeLabel,
-                     style: GoogleFonts.poppins(
-                       fontSize: 18,
-                       fontWeight: FontWeight.bold,
-                       color: Theme.of(context).textTheme.titleLarge?.color,
-                     ),
-                   ),
-                   PopupMenuButton<FileSortOption>(
-                     child: Row(
-                        children: [
-                           Text('Sort by: ${_getSortOptionName()}', style: GoogleFonts.poppins(color: Theme.of(context).primaryColor, fontSize: 13, fontWeight: FontWeight.w600)),
-                           const SizedBox(width: 4),
-                           Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Theme.of(context).primaryColor),
-                        ]
-                     ),
-                     position: PopupMenuPosition.under,
-                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                     itemBuilder: (context) => [
-                       PopupMenuItem(value: FileSortOption.dateDescending, child: Row(children: [Icon(Icons.access_time_rounded, size: 20, color: Theme.of(context).primaryColor), const SizedBox(width: 12), const Text('Date (Newest)')])),
-                       PopupMenuItem(value: FileSortOption.dateAscending, child: Row(children: [Icon(Icons.access_time_filled_rounded, size: 20, color: Theme.of(context).primaryColor), const SizedBox(width: 12), const Text('Date (Oldest)')])),
-                       const PopupMenuDivider(),
-                       PopupMenuItem(value: FileSortOption.sizeDescending, child: Row(children: [Icon(Icons.arrow_upward_rounded, size: 20, color: Theme.of(context).primaryColor), const SizedBox(width: 12), const Text('Size (Largest)')])),
-                       PopupMenuItem(value: FileSortOption.sizeAscending, child: Row(children: [Icon(Icons.arrow_downward_rounded, size: 20, color: Theme.of(context).primaryColor), const SizedBox(width: 12), const Text('Size (Smallest)')])),
-                       const PopupMenuDivider(),
-                       PopupMenuItem(value: FileSortOption.nameAscending, child: Row(children: [Icon(Icons.sort_by_alpha_rounded, size: 20, color: Theme.of(context).primaryColor), const SizedBox(width: 12), const Text('Name (A -> Z)')])),
-                       PopupMenuItem(value: FileSortOption.nameDescending, child: Row(children: [Icon(Icons.sort_by_alpha_rounded, size: 20, color: Theme.of(context).primaryColor), const SizedBox(width: 12), const Text('Name (Z -> A)')])),
-                     ],
-                     onSelected: (option) {
-                       setState(() {
-                         _currentSortOption = option;
-                         _sortFiles();
-                       });
-                     },
-                   )
-                ]
-              )
+                  Text(
+                    typeLabel,
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).textTheme.titleLarge?.color,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.tonal(context),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${filesOfType.length} ${filesOfType.length == 1 ? 'item' : 'items'}',
+                      style: GoogleFonts.plusJakartaSans(
+                        color: AppTheme.textSecondary(context),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
