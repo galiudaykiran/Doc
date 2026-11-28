@@ -1481,6 +1481,12 @@ class _FolderImagesPageState extends State<FolderImagesPage>
       if (mounted) Navigator.pop(context);
 
       if (zipFile != null && await zipFile.exists()) {
+        if (mounted) {
+          setState(() {
+            _selectedFiles.clear();
+            _multiSelectMode = false;
+          });
+        }
         await _loadFiles();
         Fluttertoast.showToast(msg: "Saved $zipFileName to folder");
       } else {
@@ -1528,6 +1534,119 @@ class _FolderImagesPageState extends State<FolderImagesPage>
     } catch (e) {
       if (mounted) Navigator.pop(context);
       Fluttertoast.showToast(msg: "Error extracting ZIP: $e");
+    }
+  }
+
+  /// Toggle Select All / Deselect All for currently visible files
+  void _toggleSelectAll() {
+    HapticFeedback.selectionClick();
+    final visible = _filteredFiles;
+    if (visible.isEmpty) return;
+    final allSelected = _selectedFiles.length == visible.length &&
+        visible.every((f) => _selectedFiles.contains(f));
+    setState(() {
+      _selectedFiles.clear();
+      if (!allSelected) {
+        _selectedFiles.addAll(visible);
+      }
+    });
+  }
+
+  /// Share selected files directly
+  Future<void> _shareSelectedFiles() async {
+    if (_selectedFiles.isEmpty) return;
+    HapticFeedback.lightImpact();
+    try {
+      final xFiles = _selectedFiles
+          .where((f) => File(f.path).existsSync())
+          .map((f) => XFile(f.path))
+          .toList();
+      if (xFiles.isEmpty) {
+        Fluttertoast.showToast(msg: "No valid files to share");
+        return;
+      }
+      await Share.shareXFiles(xFiles);
+      if (mounted) {
+        setState(() {
+          _selectedFiles.clear();
+          _multiSelectMode = false;
+        });
+      }
+    } catch (e) {
+      Fluttertoast.showToast(msg: "Error sharing files: $e");
+    }
+  }
+
+  /// Delete selected files (move to trash) with confirmation
+  Future<void> _deleteSelectedFiles() async {
+    if (_selectedFiles.isEmpty) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surface(ctx),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: AppTheme.surfaceBorder(ctx)),
+        ),
+        title: Text(
+          'Delete ${_selectedFiles.length} ${_selectedFiles.length == 1 ? 'item' : 'items'}?',
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.textPrimary(ctx),
+          ),
+        ),
+        content: Text(
+          'Selected items will be moved to Trash.',
+          style: GoogleFonts.plusJakartaSans(color: AppTheme.textSecondary(ctx)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'Cancel',
+              style: GoogleFonts.plusJakartaSans(color: AppTheme.textMuted(ctx)),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFB3261E),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: Text(
+              'Delete',
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      final filesToDelete = List<FileInfo>.from(_selectedFiles);
+      int successCount = 0;
+      for (var file in filesToDelete) {
+        try {
+          final success = await TrashService.instance.moveFileToTrash(file.path);
+          if (success) successCount++;
+        } catch (_) {}
+      }
+      await RecentActivityService.removeActivities(
+        titles: filesToDelete.map((f) => f.name).toList(),
+        paths: filesToDelete.map((f) => f.path).toList(),
+      );
+      if (mounted) {
+        setState(() {
+          _selectedFiles.clear();
+          _multiSelectMode = false;
+        });
+      }
+      await _loadFiles();
+      Fluttertoast.showToast(
+        msg: "Moved $successCount item(s) to trash",
+        toastLength: Toast.LENGTH_SHORT,
+        gravity: ToastGravity.BOTTOM,
+      );
     }
   }
 
@@ -2039,7 +2158,17 @@ class _FolderImagesPageState extends State<FolderImagesPage>
       );
     }
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_multiSelectMode,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _multiSelectMode) {
+          setState(() {
+            _selectedFiles.clear();
+            _multiSelectMode = false;
+          });
+        }
+      },
+      child: Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
@@ -2107,9 +2236,22 @@ class _FolderImagesPageState extends State<FolderImagesPage>
                             border: Border.all(color: appBarIconBorder, width: 1),
                           ),
                           child: IconButton(
-                            icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                            icon: Icon(
+                              _multiSelectMode ? Icons.close_rounded : Icons.arrow_back_rounded,
+                              size: 20,
+                            ),
                             color: appBarTextColor,
-                            onPressed: () => Navigator.pop(context),
+                            tooltip: _multiSelectMode ? 'Exit selection' : 'Back',
+                            onPressed: () {
+                              if (_multiSelectMode) {
+                                setState(() {
+                                  _selectedFiles.clear();
+                                  _multiSelectMode = false;
+                                });
+                              } else {
+                                Navigator.pop(context);
+                              }
+                            },
                             padding: EdgeInsets.zero,
                             splashRadius: 20,
                           ),
@@ -2132,124 +2274,74 @@ class _FolderImagesPageState extends State<FolderImagesPage>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          if (!_multiSelectMode)
-                            Text(
-                              '${_files.length} ${_files.length == 1 ? 'item' : 'items'}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                color: appBarTextColor.withOpacity(0.6),
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          Text(
+                            _multiSelectMode
+                                ? '${_filteredFiles.length} ${_filteredFiles.length == 1 ? 'item' : 'items'} available'
+                                : '${_files.length} ${_files.length == 1 ? 'item' : 'items'}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: appBarTextColor.withOpacity(0.6),
+                              fontWeight: FontWeight.w500,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ],
                       ),
                       actions: _multiSelectMode
                           ? [
-                              _buildAppBarAction(
-                                icon: Icons.close_rounded,
-                                onPressed: () {
-                                  setState(() {
-                                    _selectedFiles.clear();
-                                    _multiSelectMode = false;
-                                  });
-                                },
-                                tooltip: 'Cancel',
-                              ),
-                              _buildAppBarAction(
-                                icon: Icons.document_scanner_rounded,
-                                onPressed: _extractTextFromSelected,
-                                tooltip: 'Extract Text (OCR)',
-                              ),
-                              _buildAppBarAction(
-                                icon: Icons.picture_as_pdf_rounded,
-                                onPressed: _createPdfFromSelected,
-                                tooltip: 'Create PDF',
-                              ),
-                              _buildAppBarAction(
-                                icon: Icons.archive_rounded,
-                                onPressed: () => _archiveSelectedFilesToFolder(_selectedFiles),
-                                tooltip: 'Archive to ZIP',
-                              ),
-                              _buildAppBarAction(
-                                icon: Icons.share_rounded,
-                                onPressed: () async {
-                                  if (_selectedFiles.isNotEmpty) {
-                                    await _shareFilesAsZip(_selectedFiles);
-                                    setState(() {
-                                      _selectedFiles.clear();
-                                      _multiSelectMode = false;
-                                    });
-                                  }
-                                },
-                                tooltip: 'Share ZIP',
-                              ),
-                              _buildAppBarAction(
-                                icon: Icons.delete_rounded,
-                                color: Colors.red.shade400,
-                                onPressed: () async {
-                                  if (_selectedFiles.isNotEmpty) {
-                                    final confirm = await showDialog<bool>(
-                                      context: context,
-                                      builder: (context) => AlertDialog(
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(20),
-                                        ),
-                                        title: Text(
-                                          'Delete ${_selectedFiles.length} items?',
-                                          style: GoogleFonts.poppins(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        content: Text(
-                                          'This action cannot be undone.',
-                                          style: GoogleFonts.poppins(),
-                                        ),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () => Navigator.pop(context, false),
-                                            child: const Text('Cancel'),
-                                          ),
-                                          ElevatedButton(
-                                            onPressed: () => Navigator.pop(context, true),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.redAccent,
+                              Builder(
+                                builder: (context) {
+                                  final visible = _filteredFiles;
+                                  final allSelected = visible.isNotEmpty &&
+                                      _selectedFiles.length == visible.length &&
+                                      visible.every((f) => _selectedFiles.contains(f));
+                                  return Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(right: 12),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(12),
+                                        onTap: _toggleSelectAll,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                          decoration: BoxDecoration(
+                                            color: allSelected
+                                                ? AppTheme.primary(context)
+                                                : appBarIconBg,
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: allSelected
+                                                  ? AppTheme.primary(context)
+                                                  : appBarIconBorder,
                                             ),
-                                            child: const Text('Delete'),
                                           ),
-                                        ],
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                allSelected
+                                                    ? Icons.deselect_rounded
+                                                    : Icons.select_all_rounded,
+                                                size: 18,
+                                                color: allSelected ? Colors.white : appBarTextColor,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                allSelected ? 'Clear' : 'Select All',
+                                                style: GoogleFonts.plusJakartaSans(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: allSelected ? Colors.white : appBarTextColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                    );
-                                    if (confirm == true) {
-                                      final filesToDelete = List<FileInfo>.from(_selectedFiles);
-                                      int successCount = 0;
-                                      for (var file in filesToDelete) {
-                                        try {
-                                          final success = await TrashService.instance.moveFileToTrash(file.path);
-                                          if (success) successCount++;
-                                        } catch (_) {}
-                                      }
-                                      await RecentActivityService.removeActivities(
-                                        titles: filesToDelete.map((f) => f.name).toList(),
-                                        paths: filesToDelete.map((f) => f.path).toList(),
-                                      );
-                                      setState(() {
-                                        _selectedFiles.clear();
-                                        _multiSelectMode = false;
-                                      });
-                                      await _loadFiles();
-                                      Fluttertoast.showToast(
-                                        msg: "Moved $successCount item(s) to trash",
-                                        toastLength: Toast.LENGTH_SHORT,
-                                        gravity: ToastGravity.BOTTOM,
-                                      );
-                                    }
-                                  }
+                                    ),
+                                  );
                                 },
-                                tooltip: 'Delete',
                               ),
-                              const SizedBox(width: 8),
                             ]
                           : [
                               Center(
@@ -2579,7 +2671,9 @@ class _FolderImagesPageState extends State<FolderImagesPage>
           ),
         ],
       ),
-      floatingActionButton: SpeedDial(
+      floatingActionButton: _multiSelectMode
+          ? null
+          : SpeedDial(
         icon: Icons.add_rounded,
         activeIcon: Icons.close_rounded,
         backgroundColor: AppTheme.primary(context),
@@ -2706,6 +2800,121 @@ class _FolderImagesPageState extends State<FolderImagesPage>
             onTap: _makePdf,
           ),
         ],
+      ),
+      bottomNavigationBar: _multiSelectMode ? _buildMultiSelectBottomBar() : null,
+      ),
+    );
+  }
+
+  Widget _buildMultiSelectBottomBar() {
+    final hasSelection = _selectedFiles.isNotEmpty;
+    final hasImages = _selectedFiles.any((f) => f.type == FileType.image);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.surface(context),
+        border: Border(
+          top: BorderSide(color: AppTheme.surfaceBorder(context), width: 1),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(AppTheme.isDark(context) ? 0.35 : 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Row(
+            children: [
+              _buildBottomActionItem(
+                icon: Icons.share_rounded,
+                label: 'Share',
+                enabled: hasSelection,
+                onTap: _shareSelectedFiles,
+              ),
+              _buildBottomActionItem(
+                icon: Icons.document_scanner_rounded,
+                label: 'OCR',
+                enabled: hasSelection && hasImages,
+                onTap: _extractTextFromSelected,
+              ),
+              _buildBottomActionItem(
+                icon: Icons.picture_as_pdf_rounded,
+                label: 'PDF',
+                enabled: hasSelection,
+                onTap: _createPdfFromSelected,
+              ),
+              _buildBottomActionItem(
+                icon: Icons.folder_zip_rounded,
+                label: 'ZIP',
+                enabled: hasSelection,
+                onTap: () => _archiveSelectedFilesToFolder(_selectedFiles),
+              ),
+              _buildBottomActionItem(
+                icon: Icons.delete_outline_rounded,
+                label: 'Delete',
+                enabled: hasSelection,
+                color: const Color(0xFFEF4444),
+                onTap: _deleteSelectedFiles,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomActionItem({
+    required IconData icon,
+    required String label,
+    required bool enabled,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    final activeColor = color ?? AppTheme.primary(context);
+    final effectiveColor = enabled
+        ? activeColor
+        : AppTheme.textMuted(context).withOpacity(0.4);
+
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: enabled
+                      ? activeColor.withOpacity(0.12)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 20, color: effectiveColor),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: enabled
+                      ? (color ?? AppTheme.textPrimary(context))
+                      : AppTheme.textMuted(context).withOpacity(0.4),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -3131,31 +3340,32 @@ class _FolderImagesPageState extends State<FolderImagesPage>
                           ),
                         ),
 
-                      // Frosted Options Button (Top-Right, matching Collections card)
-                      Positioned(
-                        top: 6,
-                        right: 6,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: () => _showFileOptions(file),
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: AppTheme.surface(context).withOpacity(0.85),
-                                shape: BoxShape.circle,
-                                border: Border.all(color: AppTheme.surfaceBorder(context)),
-                              ),
-                              child: Icon(
-                                Icons.more_vert_rounded,
-                                color: AppTheme.textSecondary(context),
-                                size: 16,
+                      // Frosted Options Button (Top-Right, hidden during multi-select)
+                      if (!_multiSelectMode)
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () => _showFileOptions(file),
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.surface(context).withOpacity(0.85),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: AppTheme.surfaceBorder(context)),
+                                ),
+                                child: Icon(
+                                  Icons.more_vert_rounded,
+                                  color: AppTheme.textSecondary(context),
+                                  size: 16,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -3291,7 +3501,8 @@ class _FolderImagesPageState extends State<FolderImagesPage>
                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                              children: [
                                 Expanded(child: Text(file.name, style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13, color: Theme.of(context).textTheme.bodyLarge?.color), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                                IconButton(icon: Icon(Icons.more_horiz_rounded, color: Theme.of(context).primaryColor), onPressed: () => _showFileOptions(file), padding: EdgeInsets.zero, constraints: const BoxConstraints(), splashRadius: 20),
+                                if (!_multiSelectMode)
+                                  IconButton(icon: Icon(Icons.more_horiz_rounded, color: Theme.of(context).primaryColor), onPressed: () => _showFileOptions(file), padding: EdgeInsets.zero, constraints: const BoxConstraints(), splashRadius: 20),
                              ]
                           ),
                           const SizedBox(height: 8),
