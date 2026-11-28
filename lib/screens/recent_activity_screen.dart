@@ -1,12 +1,16 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:open_filex/open_filex.dart';
 
+import '../models/file_info.dart';
 import '../models/folder_info.dart';
 import '../models/recent_activity_item.dart';
 import '../services/recent_activity_service.dart';
 import '../theme/app_theme.dart';
+import 'file_view_page.dart';
 import 'folder_images_page.dart';
 import 'notes_page.dart';
 import 'password_manager/password_manager_screen.dart';
@@ -57,9 +61,7 @@ class _RecentActivityScreenState extends State<RecentActivityScreen> {
       return _activities.where((a) => a.type == 'note').toList();
     }
     if (_selectedFilter == 'Documents') {
-      return _activities
-          .where((a) => a.type == 'document' || a.type == 'credential')
-          .toList();
+      return _activities.where((a) => a.type == 'document').toList();
     }
     return _activities;
   }
@@ -138,7 +140,41 @@ class _RecentActivityScreenState extends State<RecentActivityScreen> {
         ),
       );
       _loadActivities();
-    } else if (item.type == 'credential' || item.type == 'document') {
+    } else if (item.type == 'document') {
+      final path = item.targetPath;
+      if (path == null || !File(path).existsSync()) {
+        await RecentActivityService.removeActivity(
+          targetPath: path,
+          title: item.title,
+        );
+        await _loadActivities();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('"${item.title}" is no longer available'),
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        }
+        return;
+      }
+
+      final fileType = getFileType(path);
+      if (fileType == FileType.image) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => FileViewPage(
+              files: [FileInfo(name: item.title, path: path, type: fileType)],
+              initialIndex: 0,
+            ),
+          ),
+        );
+      } else {
+        await OpenFilex.open(path);
+      }
+      _loadActivities();
+    } else if (item.type == 'credential') {
       await Navigator.push(
         context,
         MaterialPageRoute(
@@ -196,6 +232,61 @@ class _RecentActivityScreenState extends State<RecentActivityScreen> {
                       ],
                     ),
                   ),
+                  if (_activities.isNotEmpty)
+                    IconButton(
+                      icon: Icon(
+                        Icons.delete_sweep_rounded,
+                        color: AppTheme.textSecondary(context),
+                      ),
+                      tooltip: 'Clear History',
+                      onPressed: () async {
+                        final confirm = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            backgroundColor: AppTheme.surface(ctx),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            title: Text(
+                              'Clear Recent Activity?',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.textPrimary(ctx),
+                              ),
+                            ),
+                            content: Text(
+                              'This removes your activity history without deleting any files.',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: AppTheme.textSecondary(ctx),
+                              ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, false),
+                                child: Text(
+                                  'Cancel',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: AppTheme.textMuted(ctx),
+                                  ),
+                                ),
+                              ),
+                              ElevatedButton(
+                                onPressed: () => Navigator.pop(ctx, true),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFB3261E),
+                                  foregroundColor: Colors.white,
+                                ),
+                                child: const Text('Clear'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirm == true) {
+                          await RecentActivityService.clearAll();
+                          _loadActivities();
+                        }
+                      },
+                    ),
                 ],
               ),
             ),
@@ -319,37 +410,53 @@ class _RecentActivityScreenState extends State<RecentActivityScreen> {
   }
 
   Widget _buildActivityCard(RecentActivityItem item) {
-    Color iconBg;
+    final isDark = AppTheme.isDark(context);
     Color iconFg;
     IconData icon;
 
     switch (item.type) {
       case 'note':
-        iconBg = const Color(0xFFF3E8FF);
-        iconFg = const Color(0xFF7E22CE);
+        iconFg = isDark ? const Color(0xFFC084FC) : const Color(0xFF7E22CE);
         icon = Icons.edit_note_rounded;
         break;
       case 'credential':
-        iconBg = const Color(0xFFDCFCE7);
-        iconFg = const Color(0xFF15803D);
-        icon = Icons.description_rounded;
+        iconFg = isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+        icon = Icons.lock_outline_rounded;
         break;
       case 'document':
-        iconBg = const Color(0xFFFEF3C7);
-        iconFg = const Color(0xFFD97706);
+        iconFg = isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
         icon = Icons.insert_drive_file_rounded;
         break;
       case 'folder':
       default:
-        iconBg = const Color(0xFFD3E3FD);
-        iconFg = const Color(0xFF0B57D0);
+        iconFg = isDark ? const Color(0xFF60A5FA) : const Color(0xFF0B57D0);
         icon = Icons.folder_rounded;
         break;
     }
+    final iconBg = iconFg.withOpacity(0.14);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
+      child: Dismissible(
+        key: Key(item.id),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 20),
+          decoration: BoxDecoration(
+            color: const Color(0xFFB3261E).withOpacity(0.15),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444)),
+        ),
+        onDismissed: (_) async {
+          setState(() => _activities.removeWhere((a) => a.id == item.id));
+          await RecentActivityService.removeActivity(
+            targetPath: item.targetPath,
+            title: item.title,
+          );
+        },
+        child: Material(
         color: AppTheme.surface(context),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
@@ -438,6 +545,7 @@ class _RecentActivityScreenState extends State<RecentActivityScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

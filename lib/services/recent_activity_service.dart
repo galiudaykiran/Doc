@@ -23,38 +23,11 @@ class RecentActivityService {
         items = [];
       }
     } else {
-      // Default seeded activities matching design reference
-      final now = DateTime.now();
-      items = [
-        RecentActivityItem(
-          id: 'recent_1',
-          title: 'Uday docs',
-          subtitle: 'Collection created • 0 items',
-          type: 'folder',
-          timestamp: DateTime(now.year, now.month, now.day, 17, 34),
-        ),
-        RecentActivityItem(
-          id: 'recent_2',
-          title: 'Passport & ID Renewal Checklist',
-          subtitle: 'Edited quick note',
-          type: 'note',
-          timestamp: DateTime(now.year, now.month, now.day, 16, 15),
-          targetPath: 'note_sample_1',
-        ),
-        RecentActivityItem(
-          id: 'recent_3',
-          title: 'DigiLocker Portal',
-          subtitle: 'Credential saved to Vault',
-          type: 'credential',
-          timestamp: now.subtract(const Duration(days: 3)),
-        ),
-      ];
-      await _save(prefs, items);
-      return items;
+      return [];
     }
 
     if (runAutoPrune) {
-      return autoPruneAndClean(items: items);
+      return autoPruneAndClean(items: items, checkExistence: true);
     }
     return items;
   }
@@ -114,10 +87,13 @@ class RecentActivityService {
   }) async {
     final list = await getActivities(runAutoPrune: false);
 
-    // Remove duplicates of same title or path
-    list.removeWhere((item) =>
-        item.title.toLowerCase() == title.toLowerCase() ||
-        (targetPath != null && item.targetPath == targetPath));
+    // Remove duplicates: match by targetPath when available, else by title+type
+    list.removeWhere((item) {
+      if (targetPath != null && item.targetPath != null) {
+        return item.targetPath!.toLowerCase() == targetPath.toLowerCase();
+      }
+      return item.type == type && item.title.toLowerCase() == title.toLowerCase();
+    });
 
     // Insert at front
     list.insert(
@@ -134,6 +110,11 @@ class RecentActivityService {
 
     // Auto-prune with retention guarantees
     await autoPruneAndClean(items: list);
+  }
+
+  static Future<void> clearAll() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_storageKey);
   }
 
   static Future<void> removeActivity({String? targetPath, String? title}) async {

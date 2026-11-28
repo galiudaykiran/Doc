@@ -3425,6 +3425,12 @@ class _FolderImagesPageState extends State<FolderImagesPage>
               }
             });
           } else {
+            RecentActivityService.recordActivity(
+              title: file.name,
+              subtitle: 'Opened in ${widget.folder.name}',
+              type: 'document',
+              targetPath: file.path,
+            );
             if (file.type == FileType.image) {
               Navigator.push(
                 context,
@@ -3661,6 +3667,12 @@ class _FolderImagesPageState extends State<FolderImagesPage>
            if (_multiSelectMode) {
                setState(() => isSelected ? _selectedFiles.remove(file) : _selectedFiles.add(file));
            } else {
+               RecentActivityService.recordActivity(
+                 title: file.name,
+                 subtitle: 'Opened in ${widget.folder.name}',
+                 type: 'document',
+                 targetPath: file.path,
+               );
                if (file.type == FileType.image) {
                   Navigator.push(
                     context,
