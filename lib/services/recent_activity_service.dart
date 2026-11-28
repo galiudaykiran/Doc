@@ -37,6 +37,7 @@ class RecentActivityService {
   static Future<List<RecentActivityItem>> autoPruneAndClean({
     List<RecentActivityItem>? items,
     bool checkExistence = false,
+    bool alwaysSave = false,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final list = items ?? await getActivities(runAutoPrune: false);
@@ -73,7 +74,7 @@ class RecentActivityService {
     }
 
     final trimmed = cleanList.take(_maxItems).toList();
-    if (trimmed.length != list.length) {
+    if (alwaysSave || trimmed.length != list.length) {
       await _save(prefs, trimmed);
     }
     return trimmed;
@@ -108,8 +109,8 @@ class RecentActivityService {
       ),
     );
 
-    // Auto-prune with retention guarantees
-    await autoPruneAndClean(items: list);
+    // Auto-prune with retention guarantees and always persist
+    await autoPruneAndClean(items: list, alwaysSave: true);
   }
 
   static Future<void> clearAll() async {
