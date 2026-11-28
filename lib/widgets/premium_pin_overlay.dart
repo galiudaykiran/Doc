@@ -7,12 +7,16 @@ class PremiumPinOverlay extends StatefulWidget {
   final String title;
   final Future<bool> Function(String) onVerify;
   final VoidCallback? onForgotPin;
+  final bool enableBiometric;
+  final Future<bool> Function()? onBiometricUnlock;
 
   const PremiumPinOverlay({
     super.key,
     required this.title,
     required this.onVerify,
     this.onForgotPin,
+    this.enableBiometric = false,
+    this.onBiometricUnlock,
   });
 
   @override
@@ -22,6 +26,25 @@ class PremiumPinOverlay extends StatefulWidget {
 class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
   String _pin = "";
   bool _isError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.enableBiometric && widget.onBiometricUnlock != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _triggerBiometric();
+      });
+    }
+  }
+
+  Future<void> _triggerBiometric() async {
+    if (widget.onBiometricUnlock == null) return;
+    final success = await widget.onBiometricUnlock!();
+    if (success && mounted) {
+      HapticFeedback.lightImpact();
+      Navigator.pop(context, true);
+    }
+  }
 
   void _onKeyTap(String key) {
     if (_pin.length < 4) {
@@ -135,7 +158,9 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const SizedBox(width: 72), 
+                          widget.enableBiometric && widget.onBiometricUnlock != null
+                              ? _buildIconButton(Icons.fingerprint_rounded, _triggerBiometric)
+                              : const SizedBox(width: 72),
                           _buildKeyButton('0'),
                           _buildIconButton(Icons.backspace_outlined, _onDelete),
                         ],

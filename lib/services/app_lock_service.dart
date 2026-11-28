@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../widgets/premium_pin_overlay.dart';
+import 'biometric_service.dart';
 
 class AppLockService {
   AppLockService._();
@@ -60,12 +61,23 @@ class AppLockService {
   void lock() => _isUnlocked = false;
 
   Future<bool> showLockScreenDialog(BuildContext context) async {
+    final bioEnabled = await BiometricService.instance.isBiometricEnabled() &&
+        await BiometricService.instance.isBiometricAvailable();
+
+    if (!context.mounted) return false;
+
     final result = await showGeneralDialog<bool>(
       context: context,
       barrierDismissible: false,
       pageBuilder: (context, anim1, anim2) {
         return PremiumPinOverlay(
           title: 'Enter App PIN',
+          enableBiometric: bioEnabled,
+          onBiometricUnlock: () async {
+            final ok = await BiometricService.instance.authenticate();
+            if (ok) _isUnlocked = true;
+            return ok;
+          },
           onVerify: (pin) async {
             final ok = await verifyPin(pin);
             if (ok) _isUnlocked = true;
