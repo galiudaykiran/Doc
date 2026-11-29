@@ -8,6 +8,7 @@ import 'package:open_filex/open_filex.dart';
 import '../models/file_info.dart';
 import '../models/folder_info.dart';
 import '../models/recent_activity_item.dart';
+import '../services/folder_lock_service.dart';
 import '../services/recent_activity_service.dart';
 import '../theme/app_theme.dart';
 import 'file_view_page.dart';
@@ -114,21 +115,59 @@ class _RecentActivityScreenState extends State<RecentActivityScreen> {
         );
       } catch (_) {}
 
+      if (folder == null && item.targetPath != null) {
+        final dir = Directory(item.targetPath!);
+        if (dir.existsSync()) {
+          int count = 0;
+          try {
+            count = dir.listSync().whereType<File>().length;
+          } catch (_) {}
+          folder = FolderInfo(
+            name: item.title,
+            path: item.targetPath!,
+            fileCount: count,
+            lastModified: dir.statSync().modified,
+          );
+        }
+      }
+
       if (folder != null) {
+        final lockService = FolderLockService.instance;
+        final lockEnabled = await lockService.isEnabled();
+        final lockedPaths = await lockService.getLockedPaths();
+        final isLocked = lockEnabled && lockedPaths.contains(folder.path);
+        if (isLocked && mounted) {
+          final allowed = await lockService.ensureUnlocked(
+            context,
+            reason: 'Unlock to open "${folder.name}"',
+          );
+          if (!allowed) return;
+        }
+        if (!mounted) return;
         await Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => FolderImagesPage(folder: folder!),
+            builder: (context) => FolderImagesPage(
+              folder: folder!,
+              isLocked: isLocked,
+            ),
           ),
         );
         _loadActivities();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Folder "${item.title}" not found'),
-            duration: const Duration(seconds: 3),
-          ),
+        await RecentActivityService.removeActivity(
+          targetPath: item.targetPath,
+          title: item.title,
         );
+        await _loadActivities();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Folder "${item.title}" not found'),
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        }
       }
     } else if (item.type == 'note') {
       await Navigator.push(

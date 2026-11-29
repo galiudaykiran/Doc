@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +9,21 @@ class RecentActivityService {
   static const int _maxItems = 50;
   static const int _minKeepItems = 20; // Always keep the last 10 to 20 recents
   static const int _maxRetentionDays = 20; // Auto-prune entries older than 20 days
+  static const Set<String> _legacyFakeIds = {'recent_1', 'recent_2', 'recent_3'};
+
+  static Future<T> _synchronized<T>(Future<T> Function() fn) async {
+    final prev = _opQueue;
+    final completer = Completer<void>();
+    _opQueue = completer.future;
+    await prev;
+    try {
+      return await fn();
+    } finally {
+      completer.complete();
+    }
+  }
+
+  static Future<void> _opQueue = Future.value();
 
   static Future<List<RecentActivityItem>> getActivities({bool runAutoPrune = true}) async {
     final prefs = await SharedPreferences.getInstance();
@@ -51,6 +67,9 @@ class RecentActivityService {
     for (int i = 0; i < list.length; i++) {
       final item = list[i];
 
+      // Remove legacy hardcoded dummy items
+      if (_legacyFakeIds.contains(item.id)) continue;
+
       // Consistency check: if targetPath was deleted on disk, omit it
       if (checkExistence && item.targetPath != null) {
         if (item.type == 'folder') {
@@ -85,77 +104,82 @@ class RecentActivityService {
     required String subtitle,
     required String type,
     String? targetPath,
-  }) async {
-    final list = await getActivities(runAutoPrune: false);
+  }) {
+    return _synchronized(() async {
+      final list = await getActivities(runAutoPrune: false);
 
-    // Remove duplicates: match by targetPath when available, else by title+type
-    list.removeWhere((item) {
-      if (targetPath != null && item.targetPath != null) {
-        return item.targetPath!.toLowerCase() == targetPath.toLowerCase();
-      }
-      return item.type == type && item.title.toLowerCase() == title.toLowerCase();
+      // Remove duplicates: match by targetPath when available, else by title+type
+      list.removeWhere((item) {
+        if (targetPath != null && item.targetPath != null) {
+          return item.targetPath!.toLowerCase() == targetPath.toLowerCase();
+        }
+        return item.type == type && item.title.toLowerCase() == title.toLowerCase();
+      });
+
+      // Insert at front
+      list.insert(
+        0,
+        RecentActivityItem(
+          id: 'act_${DateTime.now().millisecondsSinceEpoch}',
+          title: title,
+          subtitle: subtitle,
+          type: type,
+          timestamp: DateTime.now(),
+          targetPath: targetPath,
+        ),
+      );
+
+      // Auto-prune with retention guarantees and always persist
+      await autoPruneAndClean(items: list, alwaysSave: true);
     });
-
-    // Insert at front
-    list.insert(
-      0,
-      RecentActivityItem(
-        id: 'act_${DateTime.now().millisecondsSinceEpoch}',
-        title: title,
-        subtitle: subtitle,
-        type: type,
-        timestamp: DateTime.now(),
-        targetPath: targetPath,
-      ),
-    );
-
-    // Auto-prune with retention guarantees and always persist
-    await autoPruneAndClean(items: list, alwaysSave: true);
   }
 
-  static Future<void> clearAll() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_storageKey);
+  static Future<void> clearAll() {
+    return _synchronized(() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_storageKey);
+    });
   }
 
-  static Future<void> removeActivity({String? targetPath, String? title}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final list = await getActivities(runAutoPrune: false);
-    list.removeWhere((item) {
-      if (targetPath != null &&
-          ((item.targetPath != null && item.targetPath!.toLowerCase() == targetPath.toLowerCase()) ||
-           targetPath.toLowerCase().endsWith(item.title.toLowerCase()))) {
-        return true;
-      }
-      if (title != null &&
-          (item.title.toLowerCase() == title.toLowerCase() ||
-           (item.targetPath != null && item.targetPath!.toLowerCase().endsWith(title.toLowerCase())))) {
-        return true;
-      }
-      return false;
+  static Future<void> removeActivity({String? targetPath, String? title}) {
+    return _synchronized(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final list = await getActivities(runAutoPrune: false);
+      list.removeWhere((item) {
+        if (targetPath != null &&
+            item.targetPath != null &&
+            item.targetPath!.toLowerCase() == targetPath.toLowerCase()) {
+          return true;
+        }
+        if (targetPath == null &&
+            title != null &&
+            item.title.toLowerCase() == title.toLowerCase()) {
+          return true;
+        }
+        return false;
+      });
+      await _save(prefs, list);
     });
-    await _save(prefs, list);
   }
 
-  static Future<void> removeActivities({List<String>? titles, List<String>? paths}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final list = await getActivities(runAutoPrune: false);
-    final titleSet = titles?.map((e) => e.toLowerCase()).toSet() ?? {};
-    final pathSet = paths?.map((e) => e.toLowerCase()).toSet() ?? {};
+  static Future<void> removeActivities({List<String>? titles, List<String>? paths}) {
+    return _synchronized(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final list = await getActivities(runAutoPrune: false);
+      final titleSet = titles?.map((e) => e.toLowerCase()).toSet() ?? {};
+      final pathSet = paths?.map((e) => e.toLowerCase()).toSet() ?? {};
 
-    list.removeWhere((item) {
-      if (item.targetPath != null && pathSet.contains(item.targetPath!.toLowerCase())) {
-        return true;
-      }
-      if (titleSet.contains(item.title.toLowerCase())) {
-        return true;
-      }
-      for (final p in pathSet) {
-        if (p.endsWith(item.title.toLowerCase())) return true;
-      }
-      return false;
+      list.removeWhere((item) {
+        if (item.targetPath != null && pathSet.contains(item.targetPath!.toLowerCase())) {
+          return true;
+        }
+        if (item.targetPath == null && titleSet.contains(item.title.toLowerCase())) {
+          return true;
+        }
+        return false;
+      });
+      await _save(prefs, list);
     });
-    await _save(prefs, list);
   }
 
   static Future<void> _save(
