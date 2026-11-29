@@ -2653,119 +2653,164 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  _buildDocToolTile(
-                    context,
-                    icon: Icons.document_scanner_outlined,
-                    title: 'Document Scanner',
-                    subtitle: 'Scan receipts, pages & documents using camera',
-                    color: AppTheme.primary(context),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _scanDocumentToRoot();
-                    },
-                  ),
-                  _buildDocToolTile(
-                    context,
-                    icon: Icons.text_fields_rounded,
-                    title: 'Extract Text (OCR)',
-                    subtitle: 'Extract text from scanned images/gallery, share or convert to PDF',
-                    color: const Color(0xFF6366F1),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const TextExtractionScreen(),
+                  const SizedBox(height: 18),
+                  _buildDocToolSectionLabel(context, 'CAPTURE & OCR'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildDocToolCard(
+                          context,
+                          icon: Icons.document_scanner_outlined,
+                          title: 'Document Scanner',
+                          subtitle: 'Scan & auto-crop',
+                          color: AppTheme.primary(context),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _scanDocumentToRoot();
+                          },
                         ),
-                      );
-                    },
-                  ),
-                  _buildDocToolTile(
-                    context,
-                    icon: Icons.picture_as_pdf_rounded,
-                    title: 'PDF Maker',
-                    subtitle: 'Convert camera shots or gallery images to PDF',
-                    color: const Color(0xFFEA4335),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _pickImagesAndCreatePdf();
-                    },
-                  ),
-                  _buildDocToolTile(
-                    context,
-                    icon: Icons.merge_type_rounded,
-                    title: 'Merge & Split PDF',
-                    subtitle: 'Combine multiple PDFs or extract selected pages',
-                    color: const Color(0xFF4285F4),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const PdfMergeSplitScreen(),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildDocToolCard(
+                          context,
+                          icon: Icons.text_fields_rounded,
+                          title: 'Extract Text (OCR)',
+                          subtitle: 'Image to text & PDF',
+                          color: const Color(0xFF6366F1),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const TextExtractionScreen(),
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   ),
-                  _buildDocToolTile(
-                    context,
-                    icon: Icons.build_circle_outlined,
-                    title: 'PDF Suite',
-                    subtitle: 'Reorder, compress, watermarks, rotate & encrypt',
-                    color: const Color(0xFFFBBC04),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const PdfToolsScreen(),
+                  const SizedBox(height: 16),
+                  _buildDocToolSectionLabel(context, 'PDF WORKSPACE'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildDocToolCard(
+                          context,
+                          icon: Icons.picture_as_pdf_rounded,
+                          title: 'PDF Maker',
+                          subtitle: 'Images to PDF',
+                          color: const Color(0xFFEA4335),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _pickImagesAndCreatePdf();
+                          },
                         ),
-                      );
-                    },
-                  ),
-                  _buildDocToolTile(
-                    context,
-                    icon: Icons.text_snippet_outlined,
-                    title: 'Text to PDF',
-                    subtitle: 'Format plain or markdown text directly into PDF',
-                    color: const Color(0xFF34A853),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const TextToPdfScreen(),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildDocToolCard(
+                          context,
+                          icon: Icons.merge_type_rounded,
+                          title: 'Merge & Split',
+                          subtitle: 'Combine or extract',
+                          color: const Color(0xFF4285F4),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const PdfMergeSplitScreen(),
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   ),
-                  _buildDocToolTile(
-                    context,
-                    icon: Icons.check_box_outlined,
-                    title: 'Tasks & Checklist',
-                    subtitle: 'Organize reminders and actionable to-do items',
-                    color: const Color(0xFF009688),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const TodoPage(),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildDocToolCard(
+                          context,
+                          icon: Icons.build_circle_outlined,
+                          title: 'PDF Suite',
+                          subtitle: 'Compress & rotate',
+                          color: const Color(0xFFF59E0B),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const PdfToolsScreen(),
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildDocToolCard(
+                          context,
+                          icon: Icons.text_snippet_outlined,
+                          title: 'Text to PDF',
+                          subtitle: 'Format notes to PDF',
+                          color: const Color(0xFF10B981),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const TextToPdfScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                  _buildDocToolTile(
-                    context,
-                    icon: Icons.archive_outlined,
-                    title: 'Offline ZIP Backup',
-                    subtitle: 'Export complete archive or import external ZIP',
-                    color: const Color(0xFF607D8B),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _showZipDialog();
-                    },
+                  const SizedBox(height: 16),
+                  _buildDocToolSectionLabel(context, 'PRODUCTIVITY & BACKUP'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildDocToolCard(
+                          context,
+                          icon: Icons.check_box_outlined,
+                          title: 'Tasks & Checklist',
+                          subtitle: 'Todos & reminders',
+                          color: const Color(0xFF0D9488),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const TodoPage(),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildDocToolCard(
+                          context,
+                          icon: Icons.archive_outlined,
+                          title: 'ZIP Backup',
+                          subtitle: 'Export or restore',
+                          color: const Color(0xFF64748B),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _showZipDialog();
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -2776,7 +2821,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildDocToolTile(
+  Widget _buildDocToolSectionLabel(BuildContext context, String text) {
+    return Text(
+      text,
+      style: GoogleFonts.plusJakartaSans(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.8,
+        color: AppTheme.textMuted(context),
+      ),
+    );
+  }
+
+  Widget _buildDocToolCard(
     BuildContext context, {
     required IconData icon,
     required String title,
@@ -2784,62 +2841,50 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     required Color color,
     required VoidCallback onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: AppTheme.tonal(context).withOpacity(0.4),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppTheme.surfaceBorder(context)),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: color, size: 22),
+    return Material(
+      color: AppTheme.tonal(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: AppTheme.surfaceBorder(context)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          color: AppTheme.textPrimary(context),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          color: AppTheme.textSecondary(context),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
+                child: Icon(icon, color: color, size: 22),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                  color: AppTheme.textPrimary(context),
                 ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 14,
-                  color: AppTheme.textMuted(context),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11.5,
+                  color: AppTheme.textSecondary(context),
                 ),
-              ],
-            ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
         ),
       ),

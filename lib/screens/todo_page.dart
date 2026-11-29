@@ -68,11 +68,6 @@ class _TodoPageState extends State<TodoPage>
       if (idx != -1) {
         final target = todos[idx];
         _tabController.animateTo(target.isCompleted ? 1 : 0);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            _showAddTodoDialog(editTodo: target);
-          }
-        });
       }
     }
   }
@@ -308,15 +303,27 @@ class _TodoPageState extends State<TodoPage>
                           );
                           if (picked != null) {
                             setDialogState(() {
+                              final currentNow = DateTime.now();
                               final hour = selectedDueDate?.hour ?? 9;
                               final minute = selectedDueDate?.minute ?? 0;
-                              selectedDueDate = DateTime(
+                              var candidate = DateTime(
                                 picked.year,
                                 picked.month,
                                 picked.day,
                                 hour,
                                 minute,
                               );
+                              if (!candidate.isAfter(currentNow)) {
+                                final futureDefault = currentNow.add(const Duration(minutes: 15));
+                                candidate = DateTime(
+                                  picked.year,
+                                  picked.month,
+                                  picked.day,
+                                  futureDefault.hour,
+                                  futureDefault.minute,
+                                );
+                              }
+                              selectedDueDate = candidate;
                             });
                           }
                         },
@@ -379,23 +386,33 @@ class _TodoPageState extends State<TodoPage>
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
                         onTap: () async {
+                          final now = DateTime.now();
+                          final defaultFuture = now.add(const Duration(minutes: 15));
                           final initialTime = selectedDueDate != null
                               ? TimeOfDay.fromDateTime(selectedDueDate!)
-                              : const TimeOfDay(hour: 9, minute: 0);
+                              : TimeOfDay.fromDateTime(defaultFuture);
                           final pickedTime = await showTimePicker(
                             context: context,
                             initialTime: initialTime,
                           );
                           if (pickedTime != null) {
-                            setDialogState(() {
-                              final baseDate = selectedDueDate ?? DateTime.now();
-                              selectedDueDate = DateTime(
-                                baseDate.year,
-                                baseDate.month,
-                                baseDate.day,
-                                pickedTime.hour,
-                                pickedTime.minute,
+                            final baseDate = selectedDueDate ?? now;
+                            final candidate = DateTime(
+                              baseDate.year,
+                              baseDate.month,
+                              baseDate.day,
+                              pickedTime.hour,
+                              pickedTime.minute,
+                            );
+                            if (!candidate.isAfter(DateTime.now())) {
+                              Fluttertoast.showToast(
+                                msg: 'Please choose a future time',
+                                backgroundColor: Colors.redAccent,
                               );
+                              return;
+                            }
+                            setDialogState(() {
+                              selectedDueDate = candidate;
                             });
                           }
                         },
@@ -530,6 +547,15 @@ class _TodoPageState extends State<TodoPage>
               onPressed: () async {
                 if (titleController.text.trim().isEmpty) {
                   Fluttertoast.showToast(msg: 'Please enter a title');
+                  return;
+                }
+                if (selectedDueDate != null &&
+                    selectedDueDate != editTodo?.dueDate &&
+                    !selectedDueDate!.isAfter(DateTime.now())) {
+                  Fluttertoast.showToast(
+                    msg: 'Reminder date & time must be in the future',
+                    backgroundColor: Colors.redAccent,
+                  );
                   return;
                 }
 
