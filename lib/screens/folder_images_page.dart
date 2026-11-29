@@ -2914,135 +2914,215 @@ class _FolderImagesPageState extends State<FolderImagesPage>
       ),
       floatingActionButton: _multiSelectMode
           ? null
-          : SpeedDial(
-        icon: Icons.add_rounded,
-        activeIcon: Icons.close_rounded,
-        backgroundColor: AppTheme.primary(context),
-        foregroundColor: Colors.white,
-        spacing: 16,
-        spaceBetweenChildren: 10,
-        renderOverlay: true,
-        overlayColor: Colors.black,
-        overlayOpacity: 0.45,
-        elevation: 6,
-        animationCurve: Curves.easeInOut,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        children: [
-          SpeedDialChild(
-            child: const Icon(Icons.camera_alt_rounded, size: 22),
-            backgroundColor: const Color(0xFFD3E3FD),
-            foregroundColor: const Color(0xFF041E49),
-            label: 'Camera',
-            labelStyle: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-              color: AppTheme.textPrimary(context),
+          : FloatingActionButton(
+              onPressed: _showFolderActionsSheet,
+              backgroundColor: AppTheme.primary(context),
+              foregroundColor: Colors.white,
+              elevation: 4,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              child: const Icon(Icons.add_rounded, size: 28),
             ),
-            labelBackgroundColor: AppTheme.surface(context),
-            elevation: 3,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            onTap: _takePicture,
-          ),
-          SpeedDialChild(
-            child: const Icon(Icons.upload_file_rounded, size: 22),
-            backgroundColor: const Color(0xFFC2E7FF),
-            foregroundColor: const Color(0xFF001D35),
-            label: 'Upload Files',
-            labelStyle: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-              color: AppTheme.textPrimary(context),
-            ),
-            labelBackgroundColor: AppTheme.surface(context),
-            elevation: 3,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            onTap: _pickFiles,
-          ),
-          SpeedDialChild(
-            child: const Icon(Icons.document_scanner_rounded, size: 22),
-            backgroundColor: const Color(0xFFE8DEF8),
-            foregroundColor: const Color(0xFF1D192B),
-            label: 'Scan Document',
-            labelStyle: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-              color: AppTheme.textPrimary(context),
-            ),
-            labelBackgroundColor: AppTheme.surface(context),
-            elevation: 3,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            onTap: _scanDocument,
-          ),
-          SpeedDialChild(
-            child: const Icon(Icons.note_add_rounded, size: 22),
-            backgroundColor: const Color(0xFFCEEAD6),
-            foregroundColor: const Color(0xFF0D652D),
-            label: 'Notes',
-            labelStyle: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-              color: AppTheme.textPrimary(context),
-            ),
-            labelBackgroundColor: AppTheme.surface(context),
-            elevation: 3,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            onTap: _showNotes,
-          ),
-          SpeedDialChild(
-            child: const Icon(Icons.check_box_outlined, size: 22),
-            backgroundColor: const Color(0xFFFFF0D4),
-            foregroundColor: const Color(0xFF6E3900),
-            label: 'Todos',
-            labelStyle: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-              color: AppTheme.textPrimary(context),
-            ),
-            labelBackgroundColor: AppTheme.surface(context),
-            elevation: 3,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => TodoPage(
-                    folderPath: widget.folder.path,
-                    folderName: widget.folder.name,
-                  ),
-                ),
-              );
-            },
-          ),
-          SpeedDialChild(
-            child: const Icon(Icons.picture_as_pdf_rounded, size: 22),
-            backgroundColor: const Color(0xFFFFD8D8),
-            foregroundColor: const Color(0xFFB3261E),
-            label: 'Create PDF',
-            labelStyle: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-              color: AppTheme.textPrimary(context),
-            ),
-            labelBackgroundColor: AppTheme.surface(context),
-            elevation: 3,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            onTap: _makePdf,
-          ),
-        ],
-      ),
       bottomNavigationBar: _multiSelectMode ? _buildMultiSelectBottomBar() : null,
+      ),
+    );
+  }
+
+  void _showFolderActionsSheet() {
+    HapticFeedback.lightImpact();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: EdgeInsets.fromLTRB(20, 14, 20, 24 + MediaQuery.of(ctx).padding.bottom),
+        decoration: BoxDecoration(
+          color: AppTheme.surface(ctx),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border.all(color: AppTheme.surfaceBorder(ctx)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceBorder(ctx),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Text(
+              'Quick Actions',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textPrimary(ctx),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Add files or manage tools in "${widget.folder.name}"',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                color: AppTheme.textSecondary(ctx),
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'ADD FILES',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: AppTheme.textMuted(ctx),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _buildQuickActionTile(
+                  ctx,
+                  icon: Icons.camera_alt_rounded,
+                  label: 'Camera',
+                  color: const Color(0xFF3B82F6),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _takePicture();
+                  },
+                ),
+                const SizedBox(width: 10),
+                _buildQuickActionTile(
+                  ctx,
+                  icon: Icons.upload_file_rounded,
+                  label: 'Upload',
+                  color: const Color(0xFF0EA5E9),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _pickFiles();
+                  },
+                ),
+                const SizedBox(width: 10),
+                _buildQuickActionTile(
+                  ctx,
+                  icon: Icons.document_scanner_rounded,
+                  label: 'Scan Doc',
+                  color: const Color(0xFF8B5CF6),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _scanDocument();
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'FOLDER TOOLS',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: AppTheme.textMuted(ctx),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _buildQuickActionTile(
+                  ctx,
+                  icon: Icons.note_add_rounded,
+                  label: 'Notes',
+                  color: const Color(0xFF10B981),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showNotes();
+                  },
+                ),
+                const SizedBox(width: 10),
+                _buildQuickActionTile(
+                  ctx,
+                  icon: Icons.check_box_outlined,
+                  label: 'Todos',
+                  color: const Color(0xFFF59E0B),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => TodoPage(
+                          folderPath: widget.folder.path,
+                          folderName: widget.folder.name,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(width: 10),
+                _buildQuickActionTile(
+                  ctx,
+                  icon: Icons.picture_as_pdf_rounded,
+                  label: 'Create PDF',
+                  color: const Color(0xFFEF4444),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _makePdf();
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickActionTile(
+    BuildContext ctx, {
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+          decoration: BoxDecoration(
+            color: AppTheme.tonal(ctx),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppTheme.surfaceBorder(ctx)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 22, color: color),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textPrimary(ctx),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

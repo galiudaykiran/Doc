@@ -1,4 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:gallery_app/services/notification_service.dart';
+import 'package:gallery_app/services/todo_service.dart';
+import 'package:gallery_app/screens/todo_page.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:gallery_app/screens/home_page.dart';
@@ -156,7 +160,7 @@ class _SplashScreenState extends State<SplashScreen>
       }
     }
     // Smooth fade out
-    await Navigator.pushReplacement(
+    Navigator.pushReplacement(
       context,
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 800),
@@ -169,6 +173,27 @@ class _SplashScreenState extends State<SplashScreen>
         },
       ),
     );
+
+    // If app was cold-launched by tapping a Todo notification, open that Todo
+    final pendingTodoId = NotificationService.instance.consumePendingTodoId();
+    if (pendingTodoId != null) {
+      final todos = await TodoService.instance.getAllTodos();
+      final idx = todos.indexWhere((t) => t.id == pendingTodoId);
+      if (idx != -1 && mounted) {
+        final todo = todos[idx];
+        final folderName = todo.folderPath?.split(Platform.pathSeparator).last;
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => TodoPage(
+              folderPath: todo.folderPath,
+              folderName: folderName,
+              highlightTodoId: todo.id,
+            ),
+          ),
+        );
+      }
+    }
   }
 
 

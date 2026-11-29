@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -8,8 +10,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:gallery_app/services/folder_lock_service.dart';
 import 'package:gallery_app/services/app_lock_service.dart';
 import 'package:gallery_app/services/notification_service.dart';
+import 'package:gallery_app/services/todo_service.dart';
 
 import 'screens/splash_screen.dart';
+import 'screens/todo_page.dart';
 import 'theme/app_theme.dart';
 import 'utils/responsive_layout.dart';
 
@@ -62,18 +66,40 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   ThemeMode _themeMode = ThemeMode.system; // Default to system theme
   final _navigatorKey = GlobalKey<NavigatorState>();
+  StreamSubscription<String>? _notifTapSub;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadThemeMode();
+    _notifTapSub = NotificationService.instance.onNotificationTap.listen(_openTodoFromNotification);
   }
 
   @override
   void dispose() {
+    _notifTapSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  Future<void> _openTodoFromNotification(String todoId) async {
+    NotificationService.instance.consumePendingTodoId();
+    final todos = await TodoService.instance.getAllTodos();
+    final idx = todos.indexWhere((t) => t.id == todoId);
+    if (idx == -1) return;
+    final todo = todos[idx];
+    final folderName = todo.folderPath?.split(Platform.pathSeparator).last;
+
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute(
+        builder: (context) => TodoPage(
+          folderPath: todo.folderPath,
+          folderName: folderName,
+          highlightTodoId: todo.id,
+        ),
+      ),
+    );
   }
 
   Future<void> _loadThemeMode() async {

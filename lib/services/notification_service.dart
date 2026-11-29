@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -15,6 +16,17 @@ class NotificationService {
   bool _initialized = false;
 
   static const _prefsEnabledKey = 'notifications_enabled';
+
+  final StreamController<String> _tapController =
+      StreamController<String>.broadcast();
+  Stream<String> get onNotificationTap => _tapController.stream;
+
+  String? _pendingTodoId;
+  String? consumePendingTodoId() {
+    final id = _pendingTodoId;
+    _pendingTodoId = null;
+    return id;
+  }
 
   /// Initialize the notification plugin
   Future<void> initialize() async {
@@ -39,6 +51,14 @@ class NotificationService {
       onDidReceiveNotificationResponse: _onNotificationResponse,
     );
 
+    final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp == true) {
+      final payload = launchDetails?.notificationResponse?.payload;
+      if (payload != null && payload.isNotEmpty) {
+        _pendingTodoId = payload;
+      }
+    }
+
     // Request permissions on Android 13+
     if (Platform.isAndroid) {
       final androidPlugin = _plugin
@@ -52,8 +72,11 @@ class NotificationService {
   }
 
   void _onNotificationResponse(NotificationResponse response) {
-    // Handle notification tap - can be expanded later
-    debugPrint('Notification tapped: ${response.payload}');
+    final payload = response.payload;
+    if (payload != null && payload.isNotEmpty) {
+      _pendingTodoId = payload;
+      _tapController.add(payload);
+    }
   }
 
   /// Check if notifications are enabled

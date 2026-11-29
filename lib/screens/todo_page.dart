@@ -11,8 +11,14 @@ import 'package:gallery_app/theme/app_theme.dart';
 class TodoPage extends StatefulWidget {
   final String? folderPath;
   final String? folderName;
+  final String? highlightTodoId;
 
-  const TodoPage({super.key, this.folderPath, this.folderName});
+  const TodoPage({
+    super.key,
+    this.folderPath,
+    this.folderName,
+    this.highlightTodoId,
+  });
 
   @override
   State<TodoPage> createState() => _TodoPageState();
@@ -24,6 +30,7 @@ class _TodoPageState extends State<TodoPage>
   List<TodoItem> _todos = [];
   List<TodoItem> _filteredTodos = [];
   bool _isLoading = true;
+  bool _handledHighlight = false;
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -54,6 +61,20 @@ class _TodoPageState extends State<TodoPage>
       _applyFilters();
       _isLoading = false;
     });
+
+    if (!_handledHighlight && widget.highlightTodoId != null) {
+      _handledHighlight = true;
+      final idx = todos.indexWhere((t) => t.id == widget.highlightTodoId);
+      if (idx != -1) {
+        final target = todos[idx];
+        _tabController.animateTo(target.isCompleted ? 1 : 0);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _showAddEditTodoDialog(editTodo: target);
+          }
+        });
+      }
+    }
   }
 
   void _applyFilters() {
@@ -547,6 +568,7 @@ class _TodoPageState extends State<TodoPage>
                   await NotificationService.instance.showNotification(
                     title: 'Reminder Set',
                     body: 'Reminder set for "${todo.title}" on ${DateFormat('MMM dd, yyyy • h:mm a').format(todo.dueDate!)}',
+                    payload: todo.id,
                   );
                 } else {
                   await NotificationService.instance.cancelTodoReminder(
