@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:gallery_app/models/file_info.dart';
 import 'package:gallery_app/models/folder_info.dart';
-import 'package:gallery_app/screens/calculator_screen.dart';
 import 'package:gallery_app/screens/folder_images_page.dart';
 import 'package:gallery_app/screens/password_manager/password_manager_screen.dart';
 import 'package:gallery_app/services/folder_lock_service.dart';
@@ -2737,22 +2736,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         context,
                         MaterialPageRoute(
                           builder: (context) => const TextToPdfScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  _buildDocToolTile(
-                    context,
-                    icon: Icons.calculate_outlined,
-                    title: 'Calculator & Unit Converter',
-                    subtitle: 'Currency, measurements & document arithmetic',
-                    color: const Color(0xFF9C27B0),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const CalculatorScreen(),
                         ),
                       );
                     },
