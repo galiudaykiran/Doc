@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
 import 'package:gallery_app/models/todo_item.dart';
 
 /// Service to manage local notifications for todo reminders
@@ -32,6 +34,8 @@ class NotificationService {
   Future<void> initialize() async {
     if (_initialized) return;
 
+    tz.initializeTimeZones();
+
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
     );
@@ -59,13 +63,14 @@ class NotificationService {
       }
     }
 
-    // Request permissions on Android 13+
+    // Request permissions on Android 12+ / 13+
     if (Platform.isAndroid) {
       final androidPlugin = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
       await androidPlugin?.requestNotificationsPermission();
+      await androidPlugin?.requestExactAlarmsPermission();
     }
 
     _initialized = true;
@@ -143,40 +148,42 @@ class NotificationService {
       iOS: iosDetails,
     );
 
-    // Use the simple show() method with a delayed Future instead of
-    // scheduled notifications (which require timezone setup)
-    final delay = notifyAt.difference(DateTime.now());
-
-    // Store the scheduled time so we can manage it
-    _scheduleDelayed(
-      id: id,
-      title: 'Todo Reminder: ${todo.title}',
-      body: '[$priorityLabel] ${todo.description ?? "Due soon!"}',
-      delay: delay,
-      details: details,
-      payload: todo.id,
+    // Schedule via AlarmManager (zonedSchedule) so it fires even when backgrounded or killed
+    final tzDateTime = tz.TZDateTime.fromMillisecondsSinceEpoch(
+      tz.UTC,
+      notifyAt.millisecondsSinceEpoch,
     );
-  }
 
-  /// Schedule a delayed notification
-  void _scheduleDelayed({
-    required int id,
-    required String title,
-    required String body,
-    required Duration delay,
-    required NotificationDetails details,
-    String? payload,
-  }) {
-    Future.delayed(delay, () async {
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        'Todo Reminder: ${todo.title}',
+        '[$priorityLabel] ${todo.description ?? "Due soon!"}',
+        tzDateTime,
+        details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        payload: todo.id,
+      );
+    } catch (e) {
+      // Fallback to inexact alarm if exact alarm permission is denied
       try {
-        final enabled = await isEnabled();
-        if (!enabled) return;
-
-        await _plugin.show(id, title, body, details, payload: payload);
-      } catch (e) {
-        debugPrint('NotificationService: Error showing notification: $e');
+        await _plugin.zonedSchedule(
+          id,
+          'Todo Reminder: ${todo.title}',
+          '[$priorityLabel] ${todo.description ?? "Due soon!"}',
+          tzDateTime,
+          details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          payload: todo.id,
+        );
+      } catch (err) {
+        debugPrint('NotificationService: Error scheduling notification: $err');
       }
-    });
+    }
   }
 
   /// Cancel a specific notification

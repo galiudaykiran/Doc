@@ -84,6 +84,11 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = Theme.of(context).colorScheme.primary;
+    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
+    final textSecondary = isDark ? Colors.white.withOpacity(0.6) : const Color(0xFF64748B);
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(
@@ -91,14 +96,19 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
           BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xF00B0E17),
-                    Color(0xF5070910),
-                  ],
+                  colors: isDark
+                      ? const [
+                          Color(0xF20B0E17),
+                          Color(0xF7070910),
+                        ]
+                      : const [
+                          Color(0xF5FFFFFF),
+                          Color(0xF7EEF2FF),
+                        ],
                 ),
               ),
             ),
@@ -116,7 +126,7 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      const Color(0xFF6366F1).withOpacity(0.18),
+                      primary.withOpacity(isDark ? 0.20 : 0.14),
                       Colors.transparent,
                     ],
                   ),
@@ -148,18 +158,18 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
-                                  const Color(0xFF6366F1).withOpacity(0.24),
-                                  const Color(0xFF3B82F6).withOpacity(0.14),
+                                  primary.withOpacity(isDark ? 0.24 : 0.14),
+                                  const Color(0xFF3B82F6).withOpacity(isDark ? 0.14 : 0.08),
                                 ],
                               ),
                               borderRadius: BorderRadius.circular(22),
                               border: Border.all(
-                                color: const Color(0xFF818CF8).withOpacity(0.35),
+                                color: primary.withOpacity(isDark ? 0.35 : 0.25),
                                 width: 1.5,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF6366F1).withOpacity(0.22),
+                                  color: primary.withOpacity(isDark ? 0.22 : 0.12),
                                   blurRadius: 24,
                                   spreadRadius: 2,
                                 ),
@@ -168,7 +178,9 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
                             child: Icon(
                               _isError ? Icons.lock_open_rounded : Icons.lock_rounded,
                               size: isCompact ? 28 : 32,
-                              color: _isError ? Colors.redAccent : const Color(0xFFC7D2FE),
+                              color: _isError
+                                  ? Colors.redAccent
+                                  : (isDark ? const Color(0xFFC7D2FE) : primary),
                             ),
                           ),
                           SizedBox(height: isCompact ? 16 : 22),
@@ -178,7 +190,7 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: isCompact ? 22 : 24,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: textPrimary,
                               letterSpacing: -0.3,
                             ),
                           ),
@@ -190,22 +202,26 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
                             textAlign: TextAlign.center,
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 13,
-                              color: Colors.white.withOpacity(0.55),
+                              color: textSecondary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          SizedBox(height: isCompact ? 24 : 36),
+                          SizedBox(height: isCompact ? 24 : 34),
 
                           // PIN dots pill
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.05),
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.05)
+                                  : Colors.white.withOpacity(0.85),
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
                                 color: _isError
-                                    ? Colors.redAccent.withOpacity(0.5)
-                                    : Colors.white.withOpacity(0.10),
+                                    ? Colors.redAccent.withOpacity(0.55)
+                                    : (isDark
+                                        ? Colors.white.withOpacity(0.10)
+                                        : const Color(0xFFCBD5E1)),
                               ),
                             ),
                             child: Row(
@@ -222,12 +238,14 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
                                     color: _isError
                                         ? Colors.redAccent
                                         : (filled
-                                            ? const Color(0xFF818CF8)
-                                            : Colors.white.withOpacity(0.18)),
+                                            ? primary
+                                            : (isDark
+                                                ? Colors.white.withOpacity(0.18)
+                                                : const Color(0xFFCBD5E1))),
                                     boxShadow: filled && !_isError
                                         ? [
                                             BoxShadow(
-                                              color: const Color(0xFF6366F1).withOpacity(0.65),
+                                              color: primary.withOpacity(0.55),
                                               blurRadius: 10,
                                               spreadRadius: 1,
                                             ),
@@ -260,20 +278,20 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
                           // Numeric keypad
                           Column(
                             children: [
-                              _buildKeyRow(['1', '2', '3'], keySize),
+                              _buildKeyRow(['1', '2', '3'], keySize, isDark, primary, textPrimary),
                               SizedBox(height: rowGap),
-                              _buildKeyRow(['4', '5', '6'], keySize),
+                              _buildKeyRow(['4', '5', '6'], keySize, isDark, primary, textPrimary),
                               SizedBox(height: rowGap),
-                              _buildKeyRow(['7', '8', '9'], keySize),
+                              _buildKeyRow(['7', '8', '9'], keySize, isDark, primary, textPrimary),
                               SizedBox(height: rowGap),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                 children: [
                                   widget.enableBiometric && widget.onBiometricUnlock != null
-                                      ? _buildBiometricButton(keySize)
+                                      ? _buildBiometricButton(keySize, isDark, primary)
                                       : SizedBox(width: keySize, height: keySize),
-                                  _buildKeyButton('0', keySize),
-                                  _buildDeleteButton(keySize),
+                                  _buildKeyButton('0', keySize, isDark, primary, textPrimary),
+                                  _buildDeleteButton(keySize, textPrimary),
                                 ],
                               ),
                             ],
@@ -286,7 +304,7 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
                               child: Text(
                                 'Forgot PIN?',
                                 style: GoogleFonts.plusJakartaSans(
-                                  color: Colors.white.withOpacity(0.55),
+                                  color: textSecondary,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -308,34 +326,50 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
     );
   }
 
-  Widget _buildKeyRow(List<String> keys, double size) {
+  Widget _buildKeyRow(List<String> keys, double size, bool isDark, Color primary, Color textColor) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: keys.map((key) => _buildKeyButton(key, size)).toList(),
+      children: keys.map((key) => _buildKeyButton(key, size, isDark, primary, textColor)).toList(),
     );
   }
 
-  Widget _buildKeyButton(String label, double size) {
+  Widget _buildKeyButton(String label, double size, bool isDark, Color primary, Color textColor) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: () => _onKeyTap(label),
         borderRadius: BorderRadius.circular(size),
-        splashColor: const Color(0xFF6366F1).withOpacity(0.25),
+        splashColor: primary.withOpacity(0.20),
         child: Container(
           width: size,
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.white.withOpacity(0.07),
-            border: Border.all(color: Colors.white.withOpacity(0.12), width: 1),
+            color: isDark
+                ? Colors.white.withOpacity(0.07)
+                : Colors.white.withOpacity(0.9),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withOpacity(0.12)
+                  : const Color(0xFFE2E8F0),
+              width: 1,
+            ),
+            boxShadow: isDark
+                ? []
+                : [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.04),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
           ),
           child: Center(
             child: Text(
               label,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 26,
-                color: Colors.white,
+                color: textColor,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -345,7 +379,7 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
     );
   }
 
-  Widget _buildBiometricButton(double size) {
+  Widget _buildBiometricButton(double size, bool isDark, Color primary) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -356,16 +390,16 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: const Color(0xFF6366F1).withOpacity(0.18),
+            color: primary.withOpacity(isDark ? 0.18 : 0.12),
             border: Border.all(
-              color: const Color(0xFF818CF8).withOpacity(0.35),
+              color: primary.withOpacity(0.35),
               width: 1,
             ),
           ),
-          child: const Center(
+          child: Center(
             child: Icon(
               Icons.fingerprint_rounded,
-              color: Color(0xFFC7D2FE),
+              color: isDark ? const Color(0xFFC7D2FE) : primary,
               size: 30,
             ),
           ),
@@ -374,7 +408,7 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
     );
   }
 
-  Widget _buildDeleteButton(double size) {
+  Widget _buildDeleteButton(double size, Color textColor) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -386,7 +420,7 @@ class _PremiumPinOverlayState extends State<PremiumPinOverlay> {
           child: Center(
             child: Icon(
               Icons.backspace_outlined,
-              color: Colors.white.withOpacity(0.8),
+              color: textColor.withOpacity(0.78),
               size: 24,
             ),
           ),

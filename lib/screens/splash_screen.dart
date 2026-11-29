@@ -212,21 +212,27 @@ class _SplashScreenState extends State<SplashScreen>
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
         systemNavigationBarColor: Colors.black,
-        systemNavigationBarIconBrightness: Brightness.light,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        systemNavigationBarColor: isDark ? const Color(0xFF07090F) : const Color(0xFFEEF2FF),
+        systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
       ),
     );
 
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: isDark ? const Color(0xFF07090F) : const Color(0xFFF8FAFF),
       body: Stack(
         children: [
           // Animated gradient background
-          _buildAnimatedGradient(),
+          _buildAnimatedGradient(isDark),
 
           // Decorative elements
-          _buildDecorativeElements(size),
+          _buildDecorativeElements(size, isDark),
 
           // Main content
           SafeArea(
@@ -238,24 +244,24 @@ class _SplashScreenState extends State<SplashScreen>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         // Animated logo
-                        _buildAnimatedLogo(),
+                        _buildAnimatedLogo(isDark),
 
-                        const SizedBox(height: 48),
+                        const SizedBox(height: 36),
 
                         // Animated title
-                        _buildAnimatedTitle(),
+                        _buildAnimatedTitle(isDark),
 
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
 
                         // Animated tagline
-                        _buildAnimatedTagline(),
+                        _buildAnimatedTagline(isDark),
                       ],
                     ),
                   ),
                 ),
 
                 // Footer with progress
-                _buildFooter(),
+                _buildFooter(isDark),
               ],
             ),
           ),
@@ -264,24 +270,30 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  Widget _buildAnimatedGradient() {
+  Widget _buildAnimatedGradient(bool isDark) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF111629), // Deep Indigo Slate
-            Color(0xFF0B0E18), // Obsidian
-            Color(0xFF07090F), // Near Black
-          ],
-          stops: [0.0, 0.55, 1.0],
+          colors: isDark
+              ? const [
+                  Color(0xFF111629),
+                  Color(0xFF0B0E18),
+                  Color(0xFF07090F),
+                ]
+              : const [
+                  Color(0xFFFFFFFF),
+                  Color(0xFFF4F7FF),
+                  Color(0xFFE8EEFF),
+                ],
+          stops: const [0.0, 0.55, 1.0],
         ),
       ),
     );
   }
 
-  Widget _buildDecorativeElements(Size size) {
+  Widget _buildDecorativeElements(Size size, bool isDark) {
     return Stack(
       children: [
         // Subtle ambient indigo glow behind center logo
@@ -299,11 +311,17 @@ class _SplashScreenState extends State<SplashScreen>
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
-                      colors: [
-                        const Color(0xFF4F46E5).withOpacity(0.22),
-                        const Color(0xFF3B82F6).withOpacity(0.08),
-                        Colors.transparent,
-                      ],
+                      colors: isDark
+                          ? [
+                              const Color(0xFF4F46E5).withOpacity(0.24),
+                              const Color(0xFF3B82F6).withOpacity(0.08),
+                              Colors.transparent,
+                            ]
+                          : [
+                              const Color(0xFF6366F1).withOpacity(0.16),
+                              const Color(0xFF3B82F6).withOpacity(0.06),
+                              Colors.transparent,
+                            ],
                       stops: const [0.0, 0.5, 1.0],
                     ),
                   ),
@@ -323,7 +341,7 @@ class _SplashScreenState extends State<SplashScreen>
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  const Color(0xFF6366F1).withOpacity(0.12),
+                  const Color(0xFF6366F1).withOpacity(isDark ? 0.12 : 0.10),
                   Colors.transparent,
                 ],
               ),
@@ -334,7 +352,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  Widget _buildAnimatedLogo() {
+  Widget _buildAnimatedLogo(bool isDark) {
     return AnimatedBuilder(
       animation: _logoController,
       builder: (context, child) {
@@ -345,14 +363,14 @@ class _SplashScreenState extends State<SplashScreen>
             child: Opacity(
               opacity: _logoOpacityAnimation.value,
               child: Container(
-                width: 156,
-                height: 156,
+                width: 152,
+                height: 152,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF6366F1).withOpacity(0.28),
-                      blurRadius: 48,
+                      color: const Color(0xFF6366F1).withOpacity(isDark ? 0.30 : 0.22),
+                      blurRadius: 44,
                       spreadRadius: 4,
                       offset: const Offset(0, 8),
                     ),
@@ -362,8 +380,9 @@ class _SplashScreenState extends State<SplashScreen>
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: const Color(0xFF818CF8).withOpacity(0.35),
-                      width: 2,
+                      color: (isDark ? const Color(0xFF818CF8) : const Color(0xFF6366F1))
+                          .withOpacity(0.35),
+                      width: 2.5,
                     ),
                   ),
                   padding: const EdgeInsets.all(4),
@@ -399,7 +418,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  Widget _buildAnimatedTitle() {
+  Widget _buildAnimatedTitle(bool isDark) {
     return SlideTransition(
       position: _titleSlideAnimation,
       child: FadeTransition(
@@ -410,7 +429,7 @@ class _SplashScreenState extends State<SplashScreen>
           style: GoogleFonts.plusJakartaSans(
             fontSize: 36,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: isDark ? Colors.white : const Color(0xFF0F172A),
             letterSpacing: -0.8,
             height: 1.2,
           ),
@@ -419,7 +438,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  Widget _buildAnimatedTagline() {
+  Widget _buildAnimatedTagline(bool isDark) {
     return SlideTransition(
       position: _taglineSlideAnimation,
       child: FadeTransition(
@@ -427,10 +446,10 @@ class _SplashScreenState extends State<SplashScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFF6366F1).withOpacity(0.14),
+            color: const Color(0xFF6366F1).withOpacity(isDark ? 0.14 : 0.10),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: const Color(0xFF818CF8).withOpacity(0.28),
+              color: const Color(0xFF6366F1).withOpacity(isDark ? 0.28 : 0.22),
               width: 1,
             ),
           ),
@@ -439,7 +458,7 @@ class _SplashScreenState extends State<SplashScreen>
             textAlign: TextAlign.center,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 13.5,
-              color: const Color(0xFFE0E7FF),
+              color: isDark ? const Color(0xFFE0E7FF) : const Color(0xFF4338CA),
               letterSpacing: 0.6,
               fontWeight: FontWeight.w600,
             ),
@@ -449,7 +468,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  Widget _buildFooter() {
+  Widget _buildFooter(bool isDark) {
     return FadeTransition(
       opacity: _footerOpacityAnimation,
       child: Padding(
@@ -465,7 +484,7 @@ class _SplashScreenState extends State<SplashScreen>
                   height: 4,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.12),
+                    color: (isDark ? Colors.white : const Color(0xFF6366F1)).withOpacity(0.14),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: FractionallySizedBox(
@@ -474,12 +493,12 @@ class _SplashScreenState extends State<SplashScreen>
                     child: Container(
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFF6366F1), Color(0xFF60A5FA)],
+                          colors: [Color(0xFF4F46E5), Color(0xFF3B82F6)],
                         ),
                         borderRadius: BorderRadius.circular(4),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF6366F1).withOpacity(0.55),
+                            color: const Color(0xFF6366F1).withOpacity(0.45),
                             blurRadius: 8,
                             spreadRadius: 1,
                           ),
@@ -499,7 +518,7 @@ class _SplashScreenState extends State<SplashScreen>
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 13,
-                color: Colors.white.withOpacity(0.75),
+                color: isDark ? Colors.white.withOpacity(0.75) : const Color(0xFF475569),
                 letterSpacing: 0.3,
                 fontWeight: FontWeight.w500,
               ),
@@ -514,14 +533,14 @@ class _SplashScreenState extends State<SplashScreen>
                 Icon(
                   Icons.copyright_rounded,
                   size: 12,
-                  color: Colors.white.withOpacity(0.5),
+                  color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B),
                 ),
                 const SizedBox(width: 4),
                 Text(
                   '2026 Document Hub',
                   style: GoogleFonts.inter(
                     fontSize: 11,
-                    color: Colors.white.withOpacity(0.5),
+                    color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B),
                     letterSpacing: 0.5,
                   ),
                 ),
