@@ -59,7 +59,7 @@ class ResponsiveLayout {
   }
 
   /// Get a safe text scale factor clamped to prevent UI overflow from extreme OS settings
-  static double getClampedTextScale(BuildContext context, {double min = 0.85, double max = 1.25}) {
+  static double getClampedTextScale(BuildContext context, {double min = 0.85, double max = 1.15}) {
     final factor = MediaQuery.textScalerOf(context).scale(1.0);
     return factor.clamp(min, max);
   }
@@ -87,7 +87,7 @@ class SafeTextScaleScope extends StatelessWidget {
     super.key,
     required this.child,
     this.minScale = 0.85,
-    this.maxScale = 1.25,
+    this.maxScale = 1.15,
   });
 
   @override
