@@ -9,8 +9,21 @@ class PasswordManagerService {
   static const _pinKey = 'pm_pin';
   static const _recoveryKey = 'pm_recovery_answer';
   static const _entriesKey = 'pm_entries';
+  static const _pinEnabledKey = 'pm_pin_enabled';
+  static const _setupDoneKey = 'pm_setup_done';
 
   Future<bool> isSetupComplete() async {
+    final setupDone = await _storage.read(key: _setupDoneKey);
+    if (setupDone == 'true') return true;
+    final pin = await _storage.read(key: _pinKey);
+    final recovery = await _storage.read(key: _recoveryKey);
+    return pin != null && recovery != null;
+  }
+
+  Future<bool> isPinEnabled() async {
+    final flag = await _storage.read(key: _pinEnabledKey);
+    if (flag == 'false') return false;
+    if (flag == 'true') return true;
     final pin = await _storage.read(key: _pinKey);
     final recovery = await _storage.read(key: _recoveryKey);
     return pin != null && recovery != null;
@@ -19,6 +32,15 @@ class PasswordManagerService {
   Future<void> setupSecurity(String pin, String recoveryAnswer) async {
     await _storage.write(key: _pinKey, value: pin);
     await _storage.write(key: _recoveryKey, value: recoveryAnswer.toLowerCase().trim());
+    await _storage.write(key: _pinEnabledKey, value: 'true');
+    await _storage.write(key: _setupDoneKey, value: 'true');
+  }
+
+  Future<void> skipPinSetup() async {
+    await _storage.delete(key: _pinKey);
+    await _storage.delete(key: _recoveryKey);
+    await _storage.write(key: _pinEnabledKey, value: 'false');
+    await _storage.write(key: _setupDoneKey, value: 'true');
   }
 
   Future<bool> authenticate(String pin) async {

@@ -18,6 +18,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:gallery_app/widgets/folder_picker_dialog.dart';
 import 'package:gallery_app/widgets/pdf_source_picker.dart';
 import 'package:gallery_app/screens/text_to_pdf_screen.dart';
+import 'package:gallery_app/screens/pdf_merge_split_screen.dart';
 import 'package:gallery_app/utils/text_utils.dart';
 import 'package:gallery_app/theme/app_theme.dart';
 import 'package:gallery_app/widgets/duplicate_file_dialog.dart';
@@ -91,14 +92,26 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
             padding: EdgeInsets.zero,
           ),
         ),
-        title: Text(
-          'PDF Tools',
-          style: GoogleFonts.inter(
-            fontWeight: FontWeight.w800,
-            color: appBarTextColor,
-            fontSize: 22,
-            letterSpacing: -0.5,
-          ),
+        title: Column(
+          children: [
+            Text(
+              'PDF Suite',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w800,
+                color: appBarTextColor,
+                fontSize: 20,
+                letterSpacing: -0.4,
+              ),
+            ),
+            Text(
+              'Convert, edit & create PDFs',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11.5,
+                color: AppTheme.textSecondary(context),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ),
         centerTitle: true,
       ),
@@ -232,7 +245,18 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Expanded(child: Container()), // Placeholder for alignment
+                      Expanded(
+                        child: _buildToolCard(
+                          icon: Icons.merge_type_rounded,
+                          title: 'Merge & Split',
+                          subtitle: 'Combine or extract pages',
+                          color: const Color(0xFF4F46E5),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => const PdfMergeSplitScreen()),
+                          ),
+                        ),
+                      ),
                     ],
                   ).animate().fade(delay: 100.ms, duration: 400.ms).slideY(begin: 0.1, curve: Curves.easeOutCubic),
                   const SizedBox(height: 24),

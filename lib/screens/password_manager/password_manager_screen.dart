@@ -28,6 +28,8 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
   bool _isCheckingSetup = true;
   bool _isAuthenticated = false;
   bool _isRecovering = false;
+  bool _pinRequired = false;
+  bool _setupWithPin = true;
   String? _error;
 
   // Track revealed passwords by ID
@@ -41,17 +43,20 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
 
   Future<void> _checkSetup() async {
     final setupFuture = _service.isSetupComplete();
+    final pinEnabledFuture = _service.isPinEnabled();
     final appLock = AppLockService.instance;
     final appLockEnabledFuture = appLock.isEnabled();
 
     final setup = await setupFuture;
+    final pinEnabled = await pinEnabledFuture;
     final isAppLockEnabled = await appLockEnabledFuture;
 
     if (mounted) {
       setState(() {
         _isSetup = setup;
+        _pinRequired = pinEnabled;
         _isCheckingSetup = false;
-        if (setup && isAppLockEnabled && appLock.isUnlocked) {
+        if (setup && (!pinEnabled || (isAppLockEnabled && appLock.isUnlocked))) {
           _isAuthenticated = true;
         }
       });
@@ -134,7 +139,22 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
     await _service.setupSecurity(pin, recovery);
     setState(() {
       _isSetup = true;
+      _pinRequired = true;
       _isAuthenticated = true;
+      _error = null;
+    });
+    _setupPinController.clear();
+    _setupRecoveryController.clear();
+    _loadEntries();
+  }
+
+  Future<void> _handleSkipPinSetup() async {
+    await _service.skipPinSetup();
+    setState(() {
+      _isSetup = true;
+      _pinRequired = false;
+      _isAuthenticated = true;
+      _error = null;
     });
     _loadEntries();
   }
@@ -348,10 +368,14 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
     IconData icon, {
     bool isPassword = false,
     Widget? suffixIcon,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextField(
       controller: controller,
       obscureText: isPassword,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       style: GoogleFonts.plusJakartaSans(
         fontSize: 14,
         fontWeight: FontWeight.w500,
@@ -383,7 +407,66 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = AppTheme.isDark(context);
-    if (_isCheckingSetup) return const Scaffold(body: null);
+    if (_isCheckingSetup) {
+      return Scaffold(
+        backgroundColor: AppTheme.background(context),
+        appBar: AppBar(
+          backgroundColor: AppTheme.surface(context),
+          elevation: 0,
+          centerTitle: false,
+          titleSpacing: 0,
+          leading: Container(
+            margin: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: AppTheme.tonal(context),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.surfaceBorder(context), width: 1),
+            ),
+            child: IconButton(
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                color: AppTheme.textPrimary(context),
+                size: 20,
+              ),
+              onPressed: () => Navigator.pop(context),
+              padding: EdgeInsets.zero,
+            ),
+          ),
+          title: Text(
+            'Password Vault',
+            style: GoogleFonts.plusJakartaSans(
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              color: AppTheme.textPrimary(context),
+            ),
+          ),
+        ),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  color: AppTheme.primary(context),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Opening vault...',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppTheme.textSecondary(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     if (!_isSetup) return _buildSetupScreen(isDark);
     if (_isRecovering) return _buildRecoveryScreen(isDark);
     if (!_isAuthenticated) return _buildAuthScreen(isDark);
@@ -435,8 +518,17 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: _showVaultSecuritySheet,
+            tooltip: 'Vault PIN Settings',
+            icon: Icon(
+              _pinRequired ? Icons.verified_user_outlined : Icons.shield_outlined,
+              color: AppTheme.textPrimary(context),
+              size: 21,
+            ),
+          ),
           Container(
-            margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            margin: const EdgeInsets.only(right: 14, top: 10, bottom: 10),
             child: ElevatedButton.icon(
               onPressed: () => _showAddEntryDialog(),
               icon: const Icon(Icons.add, size: 16),
@@ -501,7 +593,9 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${_entries.length} passwords protected • 0 compromised',
+                        _pinRequired
+                            ? '${_entries.length} passwords protected • PIN enabled'
+                            : '${_entries.length} passwords saved • PIN optional (Off)',
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12,
                           color: isDark ? Colors.white70 : const Color(0xFF1E4620),
@@ -511,7 +605,15 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
                   ),
                 ),
                 OutlinedButton(
-                  onPressed: _lockSession,
+                  onPressed: _pinRequired
+                      ? _lockSession
+                      : () {
+                          setState(() {
+                            _isSetup = false;
+                            _setupWithPin = true;
+                            _error = null;
+                          });
+                        },
                   style: OutlinedButton.styleFrom(
                     backgroundColor: AppTheme.surface(context),
                     foregroundColor: AppTheme.textPrimary(context),
@@ -521,7 +623,7 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
                     minimumSize: const Size(0, 32),
                   ),
                   child: Text(
-                    'Lock',
+                    _pinRequired ? 'Lock' : 'Set PIN',
                     style: GoogleFonts.plusJakartaSans(
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
@@ -755,6 +857,109 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
     );
   }
 
+  void _showVaultSecuritySheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          decoration: BoxDecoration(
+            color: AppTheme.surface(ctx),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(top: BorderSide(color: AppTheme.surfaceBorder(ctx))),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.textMuted(ctx).withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Text(
+                'Vault Security',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary(ctx),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _pinRequired
+                    ? 'A 4-digit PIN is currently required to open the vault.'
+                    : 'Vault opens directly without a PIN.',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  color: AppTheme.textSecondary(ctx),
+                ),
+              ),
+              const SizedBox(height: 14),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  _pinRequired ? Icons.pin_outlined : Icons.lock_outline_rounded,
+                  color: AppTheme.primary(ctx),
+                ),
+                title: Text(
+                  _pinRequired ? 'Change Vault PIN' : 'Enable Vault PIN',
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  'Require a 4-digit PIN when opening Password Vault',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _isSetup = false;
+                    _setupWithPin = true;
+                    _error = null;
+                  });
+                },
+              ),
+              if (_pinRequired)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.lock_open_rounded, color: Color(0xFFB3261E)),
+                  title: Text(
+                    'Turn Off Vault PIN',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFFB3261E),
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Open Password Vault without entering a PIN',
+                    style: GoogleFonts.plusJakartaSans(fontSize: 12),
+                  ),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await _service.skipPinSetup();
+                    if (mounted) {
+                      setState(() {
+                        _pinRequired = false;
+                        _isAuthenticated = true;
+                      });
+                    }
+                    Fluttertoast.showToast(msg: 'Vault PIN turned off');
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSetupScreen(bool isDark) {
     return Scaffold(
       backgroundColor: AppTheme.background(context),
@@ -767,19 +972,111 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            const SizedBox(height: 40),
-            Icon(Icons.security_rounded, size: 80, color: AppTheme.primary(context)),
             const SizedBox(height: 24),
-            Text('Set Up Vault PIN', style: GoogleFonts.plusJakartaSans(fontSize: 22, fontWeight: FontWeight.bold)),
+            Icon(Icons.security_rounded, size: 72, color: AppTheme.primary(context)),
+            const SizedBox(height: 20),
+            Text(
+              'Vault Security',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textPrimary(context),
+              ),
+            ),
             const SizedBox(height: 8),
-            Text('Secure your local credentials with AES-256 encryption', style: GoogleFonts.plusJakartaSans(color: AppTheme.textMuted(context))),
-            const SizedBox(height: 32),
-            if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
-            _buildDialogField(_setupPinController, 'New 4-digit PIN', Icons.pin, isPassword: true),
-            const SizedBox(height: 16),
-            _buildDialogField(_setupRecoveryController, 'Recovery Answer (School Name)', Icons.school_outlined),
-            const SizedBox(height: 32),
-            _buildBigButton('Complete Setup', _handleSetup),
+            Text(
+              'Choose whether to require a 4-digit PIN when opening your Password Vault',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13.5,
+                color: AppTheme.textSecondary(context),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.surface(context),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppTheme.surfaceBorder(context)),
+              ),
+              child: SwitchListTile.adaptive(
+                value: _setupWithPin,
+                onChanged: (val) => setState(() {
+                  _setupWithPin = val;
+                  _error = null;
+                }),
+                title: Text(
+                  'Require Security PIN',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    color: AppTheme.textPrimary(context),
+                  ),
+                ),
+                subtitle: Text(
+                  _setupWithPin
+                      ? 'Ask for a 4-digit PIN before viewing keys'
+                      : 'Open vault directly without a PIN',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    color: AppTheme.textSecondary(context),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            if (_error != null) ...[
+              Text(_error!, style: const TextStyle(color: Colors.red)),
+              const SizedBox(height: 12),
+            ],
+            if (_setupWithPin) ...[
+              _buildDialogField(
+                _setupPinController,
+                'New 4-digit PIN',
+                Icons.pin,
+                isPassword: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(4),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _buildDialogField(_setupRecoveryController, 'Recovery Answer (School Name)', Icons.school_outlined),
+              const SizedBox(height: 28),
+              _buildBigButton('Complete Setup', _handleSetup),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: _handleSkipPinSetup,
+                child: Text(
+                  'Skip PIN & Continue',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textSecondary(context),
+                  ),
+                ),
+              ),
+            ] else ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.tonal(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppTheme.surfaceBorder(context)),
+                ),
+                child: Text(
+                  'Your keys remain stored locally on this device. You can enable a Vault PIN anytime later from the Vault screen.',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: AppTheme.textSecondary(context),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              _buildBigButton('Continue Without PIN', _handleSkipPinSetup),
+            ],
           ],
         ),
       ),
@@ -845,7 +1142,17 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
             Text('Enter your 4-digit PIN to decrypt passwords', style: GoogleFonts.plusJakartaSans(fontSize: 14, color: AppTheme.textMuted(context))),
             const SizedBox(height: 32),
             if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
-            _buildDialogField(_authPinController, 'Enter PIN', Icons.pin, isPassword: true),
+            _buildDialogField(
+              _authPinController,
+              'Enter PIN',
+              Icons.pin,
+              isPassword: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(4),
+              ],
+            ),
             const SizedBox(height: 32),
             _buildBigButton('Unlock', _handleAuth),
             TextButton(

@@ -9,7 +9,6 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
-import 'dart:ui';
 import 'package:gallery_app/utils/text_utils.dart';
 import 'package:gallery_app/widgets/pdf_source_picker.dart';
 import 'package:gallery_app/theme/app_theme.dart';
@@ -451,193 +450,209 @@ class _PdfMergeSplitScreenState extends State<PdfMergeSplitScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = AppTheme.isDark(context);
-    final appBarTextColor = AppTheme.textPrimary(context);
-    final appBarIconBg = AppTheme.tonal(context);
-    final appBarIconBorder = AppTheme.surfaceBorder(context);
+    final primary = AppTheme.primary(context);
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       backgroundColor: AppTheme.background(context),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: Container(
-              color: AppTheme.background(context),
+      appBar: AppBar(
+        backgroundColor: AppTheme.background(context),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        toolbarHeight: 72,
+        leadingWidth: 64,
+        leading: Center(
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: AppTheme.tonal(context),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.surfaceBorder(context)),
+            ),
+            child: IconButton(
+              icon: Icon(Icons.arrow_back_rounded, size: 20, color: AppTheme.textPrimary(context)),
+              onPressed: () => Navigator.pop(context),
+              padding: EdgeInsets.zero,
             ),
           ),
-          CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              SliverAppBar(
-                expandedHeight: 140.0,
-                floating: false,
-                pinned: true,
-                elevation: 0,
-                leading: Container(
-                  margin: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: appBarIconBg,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: appBarIconBorder,
-                      width: 1,
-                    ),
-                  ),
-                  child: IconButton(
-                    icon: Icon(Icons.arrow_back_rounded, size: 22, color: appBarTextColor),
-                    onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                  ),
-                ),
-                backgroundColor: Colors.transparent,
-                flexibleSpace: ClipRRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.black.withOpacity(0.7) : Colors.white.withOpacity(0.7),
-                        gradient: LinearGradient(
-                          colors: [
-                            isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05),
-                            isDark ? Colors.transparent : Colors.transparent,
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        border: Border(
-                          bottom: BorderSide(
-                            color: isDark ? Colors.white.withOpacity(0.1) : Colors.black.withOpacity(0.05),
-                            width: 1,
-                          ),
-                        ),
-                      ),
-                      child: FlexibleSpaceBar(
-                        titlePadding: const EdgeInsets.only(left: 70, bottom: 16),
-                        centerTitle: false,
-                        title: Text(
-                          'PDF Tools',
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 26,
-                            color: appBarTextColor,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                        background: Stack(
-                          children: [
-                            Positioned(
-                              right: 30,
-                              bottom: 30,
-                              child: Icon(
-                                Icons.picture_as_pdf_rounded,
-                                size: 90,
-                                color: Colors.white.withOpacity(0.08),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Merge & Split PDF',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w700,
+                fontSize: 20,
+                color: AppTheme.textPrimary(context),
+                letterSpacing: -0.3,
               ),
-          SliverToBoxAdapter(
-            child: Container(
-              margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              decoration: BoxDecoration(
-                color: theme.cardTheme.color,
-                borderRadius: BorderRadius.circular(16),
+            ),
+            Text(
+              'Combine multiple PDFs or extract pages',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                color: AppTheme.textSecondary(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppTheme.tonal(context),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.surfaceBorder(context)),
+            ),
+            child: TabBar(
+              controller: _tabController,
+              dividerColor: Colors.transparent,
+              indicator: BoxDecoration(
+                color: primary,
+                borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: theme.shadowColor.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+                    color: primary.withOpacity(0.25),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              child: TabBar(
-                controller: _tabController,
-                labelColor: theme.primaryColor,
-                unselectedLabelColor: theme.textTheme.bodySmall?.color,
-                indicatorColor: theme.primaryColor,
-                indicatorSize: TabBarIndicatorSize.tab,
-                labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-                tabs: [
-                  Tab(
-                    icon: Icon(Icons.merge_rounded, color: isDark ? Colors.white : theme.primaryColor),
-                    text: 'Merge',
+              indicatorSize: TabBarIndicatorSize.tab,
+              labelColor: Colors.white,
+              unselectedLabelColor: AppTheme.textSecondary(context),
+              labelStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 13.5),
+              unselectedLabelStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 13.5),
+              tabs: const [
+                Tab(
+                  height: 44,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.merge_rounded, size: 18),
+                      SizedBox(width: 8),
+                      Text('Merge PDFs'),
+                    ],
                   ),
-                  Tab(
-                    icon: Icon(Icons.call_split_rounded, color: isDark ? Colors.white : theme.primaryColor),
-                    text: 'Split',
+                ),
+                Tab(
+                  height: 44,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.call_split_rounded, size: 18),
+                      SizedBox(width: 8),
+                      Text('Split PDF'),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          SliverFillRemaining(
+          Expanded(
             child: TabBarView(
               controller: _tabController,
               children: [_buildMergeTab(theme), _buildSplitTab(theme)],
             ),
           ),
         ],
-      ), // End CustomScrollView
-        ],
-      ), // End Stack
-    ); // End Scaffold
+      ),
+    );
   }
 
   Widget _buildMergeTab(ThemeData theme) {
-    final isDark = theme.brightness == Brightness.dark;
+    final primary = AppTheme.primary(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Add files button
+          // Enhanced Add files dropzone card
           InkWell(
             onTap: _addPdfForMerge,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withOpacity(0.08) : theme.primaryColor.withOpacity(0.05),
-                borderRadius: BorderRadius.circular(16),
+                color: primary.withOpacity(AppTheme.isDark(context) ? 0.10 : 0.06),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark ? Colors.white.withOpacity(0.2) : theme.primaryColor.withOpacity(0.3),
-                  width: 2,
-                  strokeAlign: BorderSide.strokeAlignInside,
+                  color: primary.withOpacity(0.32),
+                  width: 1.5,
                 ),
               ),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.add_circle_outline_rounded,
-                    size: 40,
-                    color: isDark ? Colors.white : theme.primaryColor,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Add PDF Files',
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white : theme.primaryColor,
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: primary.withOpacity(0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.note_add_rounded,
+                      size: 32,
+                      color: primary,
                     ),
                   ),
+                  const SizedBox(height: 12),
                   Text(
-                    'Tap to select PDF files to merge',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: isDark ? Colors.white70 : theme.textTheme.bodySmall?.color,
+                    'Add PDF Files',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Select 2 or more PDFs to combine into one file',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12.5,
+                      color: AppTheme.textSecondary(context),
                     ),
                   ),
                 ],
               ),
             ),
           ),
+          if (_mergeFiles.isEmpty) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppTheme.surface(context),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppTheme.surfaceBorder(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'HOW IT WORKS',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                      color: AppTheme.textMuted(context),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _buildStepHint('1', 'Pick PDFs from your device or Document Hub folders'),
+                  const SizedBox(height: 8),
+                  _buildStepHint('2', 'Drag & drop to arrange the exact page order'),
+                  const SizedBox(height: 8),
+                  _buildStepHint('3', 'Merge and save directly into any folder'),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
 
           if (_mergeFiles.isNotEmpty) ...[
@@ -774,57 +789,104 @@ class _PdfMergeSplitScreenState extends State<PdfMergeSplitScreen>
   }
 
   Widget _buildSplitTab(ThemeData theme) {
-    final isDark = theme.brightness == Brightness.dark;
+    final primary = AppTheme.primary(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Pick file button
+          // Pick file dropzone card
           InkWell(
             onTap: _pickPdfForSplit,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withOpacity(0.08) : theme.primaryColor.withOpacity(0.05),
-                borderRadius: BorderRadius.circular(16),
+                color: primary.withOpacity(AppTheme.isDark(context) ? 0.10 : 0.06),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark ? Colors.white.withOpacity(0.2) : theme.primaryColor.withOpacity(0.3),
-                  width: 2,
-                  strokeAlign: BorderSide.strokeAlignInside,
+                  color: primary.withOpacity(0.32),
+                  width: 1.5,
                 ),
               ),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.upload_file_rounded,
-                    size: 40,
-                    color: isDark ? Colors.white : theme.primaryColor,
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: primary.withOpacity(0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      _splitFilePath == null
+                          ? Icons.upload_file_rounded
+                          : Icons.picture_as_pdf_rounded,
+                      size: 32,
+                      color: primary,
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   Text(
                     _splitFilePath == null
                         ? 'Select a PDF to Split'
                         : _splitFileName ?? 'PDF Selected',
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white : theme.primaryColor,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary(context),
                     ),
                   ),
-                  if (_splitFilePath != null)
-                    Text(
-                      '$_splitTotalPages pages • Tap to change',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: isDark ? Colors.white70 : theme.textTheme.bodySmall?.color,
-                      ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _splitFilePath == null
+                        ? 'Extract individual pages or a custom page range'
+                        : '$_splitTotalPages pages • Tap to change file',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12.5,
+                      color: AppTheme.textSecondary(context),
                     ),
+                  ),
                 ],
               ),
             ),
           ),
+
+          if (_splitFilePath == null) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppTheme.surface(context),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppTheme.surfaceBorder(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'HOW IT WORKS',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                      color: AppTheme.textMuted(context),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _buildStepHint('1', 'Select any PDF document from your device or folders'),
+                  const SizedBox(height: 8),
+                  _buildStepHint('2', 'Choose page range or split into individual pages'),
+                  const SizedBox(height: 8),
+                  _buildStepHint('3', 'Export as separate PDFs or high-res PNG images'),
+                ],
+              ),
+            ),
+          ],
 
           if (_splitFilePath != null) ...[
             const SizedBox(height: 24),
@@ -988,6 +1050,43 @@ class _PdfMergeSplitScreenState extends State<PdfMergeSplitScreen>
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildStepHint(String step, String text) {
+    final primary = AppTheme.primary(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: primary.withOpacity(0.12),
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            step,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: primary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              height: 1.35,
+              color: AppTheme.textSecondary(context),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

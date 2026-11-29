@@ -176,8 +176,23 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         return const Locale('en', '');
       },
       builder: (context, child) {
-        return SafeTextScaleScope(
-          child: child ?? const SizedBox.shrink(),
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final overlayStyle = SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor:
+              isDark ? AppTheme.darkBackground : AppTheme.lightBackground,
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarIconBrightness:
+              isDark ? Brightness.light : Brightness.dark,
+          systemNavigationBarContrastEnforced: false,
+        );
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlayStyle,
+          child: SafeTextScaleScope(
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
       home: SplashScreen(

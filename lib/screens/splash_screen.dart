@@ -212,8 +212,10 @@ class _SplashScreenState extends State<SplashScreen>
       SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-        systemNavigationBarColor: isDark ? const Color(0xFF07090F) : const Color(0xFFEEF2FF),
+        systemNavigationBarColor: isDark ? const Color(0xFF07090F) : const Color(0xFFF8FAFF),
+        systemNavigationBarDividerColor: Colors.transparent,
         systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
       ),
     );
 
