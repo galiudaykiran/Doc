@@ -118,14 +118,9 @@ class _RecentActivityScreenState extends State<RecentActivityScreen> {
       if (folder == null && item.targetPath != null) {
         final dir = Directory(item.targetPath!);
         if (dir.existsSync()) {
-          int count = 0;
-          try {
-            count = dir.listSync().whereType<File>().length;
-          } catch (_) {}
           folder = FolderInfo(
             name: item.title,
             path: item.targetPath!,
-            fileCount: count,
             lastModified: dir.statSync().modified,
           );
         }

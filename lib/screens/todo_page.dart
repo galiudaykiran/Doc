@@ -70,7 +70,7 @@ class _TodoPageState extends State<TodoPage>
         _tabController.animateTo(target.isCompleted ? 1 : 0);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
-            _showAddEditTodoDialog(editTodo: target);
+            _showAddTodoDialog(editTodo: target);
           }
         });
       }
