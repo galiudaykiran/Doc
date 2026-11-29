@@ -22,6 +22,7 @@ import '../models/user_profile.dart';
 import '../theme/app_theme.dart';
 import 'profile_screen.dart';
 import 'trash_screen.dart';
+import 'help_guide_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   final Function(ThemeMode) setThemeMode;
@@ -991,6 +992,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: 'Create or restore offline ZIP backups',
                 trailing: _buildArrow(),
                 onTap: _showBackupRestoreDialog,
+              ),
+              _buildDivider(),
+              _buildSettingRow(
+                icon: Icons.help_outline_rounded,
+                title: 'Help & User Guide',
+                subtitle: 'Learn how to use all tools & features',
+                trailing: _buildArrow(),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const HelpGuideScreen()),
+                  );
+                },
               ),
               _buildDivider(),
               _buildSettingRow(
